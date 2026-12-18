@@ -88,7 +88,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 <div id="pot"></div>
 <div class="sheet on" id="start"><div class="card"><h1>Goony Park</h1>
 <p class="how"><b>Left thumb:</b> drag to steer.</p>
-<p class="how"><b>Right thumb:</b> tap to push, or hold then let go to jump.</p>
+<p class="how"><b>Hold the top of the screen</b> to push. <b>Right thumb:</b> hold, then let go to jump.</p>
 <p class="how"><b>In the air:</b> swipe anywhere on the screen to do tricks.</p>
 <p class="how"><b>Your money isn't safe</b> until you ride through the BANK circle. Every new spot you hit adds to your multiplier. Bail and you lose it.</p>
 <button class="go red" id="go">Drop in</button><button class="go blk" data-tricks>Tricks</button><button class="go wood" id="upg">Upgrades</button><button class="go wht" id="wardBtn">Shop</button><button class="go grn" id="mapsBtn">Maps</button></div></div>
@@ -244,7 +244,7 @@ const snd={pop(){thud(2400,.07,.5);tone(190,90,.08,'triangle',.3);},land(){thud(
 const pos=e=>[e.clientX,e.clientY];
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(P.bail){if(P.bail.t>.35){spawn();btn.on=false;}else return;}
-  const[x,y]=pos(e),low=y>H*2/3;sw={id:e.pointerId,x,y,fired:false,t:T}; // stick bottom left, jump bottom right, swipe everywhere
+  const[x,y]=pos(e),low=y>H*2/3;sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*2/3}; // stick bottom left, jump bottom right, swipe everywhere
   if(low&&x<W*.48&&!stick.on){sw=null;stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.x=stick.y=0;}else if(low&&x>W*.55){btn.id=e.pointerId;press();}});
 cv.addEventListener('pointermove',e=>{if(sw&&e.pointerId===sw.id){const[x,y]=pos(e);sw.lx=x;sw.ly=y;if(!P.air||P.bail){sw.x=x;sw.y=y;sw.fired=false;}else if(!sw.fired&&Math.hypot(x-sw.x,y-sw.y)>24){sw.fired=true;sw.t=T;trails.push({x0:sw.x,y0:sw.y,x1:x,y1:y,t:0,id:sw.id});swipe(x-sw.x,y-sw.y);}else if(sw.fired){const q=trails[trails.length-1];if(q&&q.id===sw.id&&q.t<.12){q.x1=x;q.y1=y;}}return;}if(e.pointerId!==stick.id||!stick.on)return;const[x,y]=pos(e);let dx=x-stick.ox,dy=y-stick.oy,l=Math.hypot(dx,dy);
   if(l>52){stick.ox=x-dx/l*52;stick.oy=y-dy/l*52;dx=dx/l*52;dy=dy/l*52;}stick.x=dx/52;stick.y=dy/52;});
@@ -255,7 +255,7 @@ const keys={};const kd=()=>{stick.x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLef
 addEventListener('keydown',e=>{if(e.repeat||!running)return;{const q={i:[0,-1],k:[0,1],j:[-1,0],l:[1,0]}[e.key];if(q){if(P.air)swipe(q[0],q[1]);return;}}if(e.key===' '){e.preventDefault();audio();if(P.bail){if(P.bail.t>.35)spawn();}else press();return;}keys[e.key]=1;kd();});
 addEventListener('keyup',e=>{if(e.key===' '){release();return;}keys[e.key]=0;kd();});
 function press(){if(btn.on||!running)return;btn.on=true;P.charge=0;}
-const TAP=1; // shorter than this many seconds = a tap (push), longer = a hold (jump)
+const TAP=0; // the jump button is just a jump now; pushing is a press-and-hold on the top two thirds of the screen
 function release(){if(!btn.on)return;btn.on=false;if(!running||P.bail)return;if(P.air)return;
   if(P.charge<TAP&&!P.grind&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y)){if(P.pt==null||P.pt>.55)P.pt=0;P.charge=0;return;} // tap: push, done on release
   ollie();}
@@ -314,6 +314,7 @@ function step(dt){
   const sl=Math.hypot(stick.x,stick.y),max=(CFG.cruise+CFG.wheelStep*save.up.wheels)*(1+.03*Math.min(10,line.mult-1));
   let sp=Math.hypot(P.vx,P.vy);
   if(!P.air){
+    if(P.pt==null&&sw&&sw.top&&!btn.on&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y))P.pt=0; // finger held on the top of the screen = keep pushing
     if(P.pt!=null){P.pt+=dt;P.pc=P.pt;P.pushing=.12;if(P.pt<.38&&sp<max){const d0=sp>15?Math.atan2(P.vy,P.vx):P.head,add=Math.min(max-sp,(22+64*Math.max(0,1-sp/max))*dt/.38);P.vx+=Math.cos(d0)*add;P.vy+=Math.sin(d0)*add;}if(P.pt>=1)P.pt=null;sp=Math.hypot(P.vx,P.vy);} // a tap = one push: the speed comes while the foot is on the ground
     if(sl>.25&&!P.lock){const want=Math.atan2(stick.y,stick.x);let cur=sp>15?Math.atan2(P.vy,P.vx):P.head,d=Math.atan2(Math.sin(want-cur),Math.cos(want-cur));
       const m=CFG.turn*dt*(sp<130?1.7:1);cur+=Math.max(-m,Math.min(m,d));
@@ -640,7 +641,7 @@ function render(dt){
   if(P.air&&!P.bail){g.save();g.translate(bx,by);g.rotate(P.head);g.fillStyle='#ffc233';g.strokeStyle='#2b1a2e';g.lineWidth=4;g.beginPath();g.moveTo(r+24,0);g.lineTo(r+6,-12);g.lineTo(r+6,12);g.closePath();g.stroke();g.fill();g.restore();} // which way is forward
   g.fillStyle='#fff3d9';g.font='24px Marker';g.fillText(P.bail?'Again':P.air?'Air':'Jump',bx,by+8);
   // coaching until three tricks are landed
-  if((save.landed||0)<3&&!P.bail){let m='Tap to push, hold to jump';if(P.grind)m='Grinding!';else if(P.air){const a=airLeft();m=P.trick?(P.trick.k==='grab'&&a<.32?'LET GO!':TRICKS[P.trick.k].n+'!'):P.done.length?'Nice, land it':a>.25?'Swipe for a trick!':'';}else if(btn.on)m=P.charge>=TAP?'Let go to jump!':'Let go to push, keep holding to jump';
+  if((save.landed||0)<3&&!P.bail){let m='Hold up here to push, JUMP button to jump';if(P.grind)m='Grinding!';else if(P.air){const a=airLeft();m=P.trick?(P.trick.k==='grab'&&a<.32?'LET GO!':TRICKS[P.trick.k].n+'!'):P.done.length?'Nice, land it':a>.25?'Swipe for a trick!':'';}else if(btn.on)m=P.charge>.3?'Let go to jump!':'Keep holding...';
     if(m){g.font='30px Marker';g.lineWidth=8;g.strokeStyle='#2b1a2e';g.strokeText(m,W/2,H-200);g.fillStyle=m==='LET GO!'||m==='Let go to jump!'?'#ffc233':'#fff3d9';g.fillText(m,W/2,H-200);}}
   const sx=stick.on?stick.ox:78,sy=stick.on?stick.oy:H-112;g.globalAlpha=stick.on?.9:.45;g.lineWidth=3;g.strokeStyle='#fff3d9';g.fillStyle='rgba(43,26,46,.35)';g.beginPath();g.arc(sx,sy,50,0,7);g.fill();g.stroke();g.fillStyle='#fff3d9';g.beginPath();g.arc(sx+stick.x*38,sy+stick.y*38,21,0,7);g.fill();g.globalAlpha=1;
 }
