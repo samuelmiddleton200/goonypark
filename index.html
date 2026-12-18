@@ -117,8 +117,8 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 /* ====== TWEAK THESE ====== */
 const PLAYER=1.15; // skater size
 const ZOOM=.5; // camera: bigger = closer
-const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses 0.5 mph a second
-const WHEELS=[{n:'Standard White',a:'75A',mph:8,c:'#f4f0e6'},{n:'All Terrain',a:'88A',mph:9.5,c:'#3d8bff'},{n:'Spitfires',a:'96A',mph:11,c:'#e23b3b'},{n:'Pro-Formula',a:'83B',mph:12.5,c:'#26242b'}]; // top speed by wheel set
+const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses 1 mph a second
+const WHEELS=[{n:'Standard White',a:'75A',mph:10,c:'#f4f0e6'},{n:'All Terrain',a:'88A',mph:12,c:'#3d8bff'},{n:'Spitfires',a:'96A',mph:15,c:'#e23b3b'},{n:'Pro-Formula',a:'83B',mph:17,c:'#26242b'}]; // top speed by wheel set
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
  kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:2,sw:'d',air:1},spin:{n:'360',t:.56,pay:4,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
@@ -341,8 +341,8 @@ function step(dt){
     sp=Math.hypot(P.vx,P.vy);const inT=PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4])));
     const e=3,df=(a,b)=>{const q=a-b;return Math.abs(q)>19?0:q/(2*e);};
     const gx=df(ground(P.x+e,P.y),ground(P.x-e,P.y)),gy=df(ground(P.x,P.y+e),ground(P.x,P.y-e)),bowl=inPool(P.x,P.y)||inPipe(P.x,P.y),q=CFG.gravity*(bowl?1.15:.62)/(1+gx*gx+gy*gy); // bowls and half pipes pull harder so you leave them faster
-    {const slope=bowl||inT||Math.hypot(gx,gy)>.05,sp2=Math.hypot(P.vx,P.vy);let loss=0; // each push is +3 mph; rolling loses 0.5 mph a second when not pushing (nothing on a downhill); over the top speed it bleeds off fast
-      if(sp2>max){if(!bowl)loss=sp2*(slope?.08:.32);}else if(!slope&&P.pt==null)loss=MPH*.5;
+    {const slope=bowl||inT||Math.hypot(gx,gy)>.05,sp2=Math.hypot(P.vx,P.vy);let loss=0; // each push is +3 mph; rolling loses 1 mph a second when not pushing (nothing on a downhill); over the top speed it bleeds off fast
+      if(sp2>max){if(!bowl)loss=sp2*(slope?.08:.32);}else if(!slope&&P.pt==null)loss=MPH*1;
       if(loss>0&&sp2>0){const k=Math.max(0,sp2-loss*dt)/sp2;P.vx*=k;P.vy*=k;}}
     P.vx-=gx*q*dt;P.vy-=gy*q*dt;
     if(PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4]))))P.vy+=PARK.tilt[2]*dt; // the middle of the street plaza runs downhill
