@@ -75,7 +75,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
  #start .card{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);column-gap:22px;align-content:center}
  #start .hd{grid-column:1;grid-row:1;margin:0 0 14px;align-self:center}#start .hd h1{margin:0}#start .how{grid-column:1}
  #start .go{grid-column:2;margin:3px 0}#start .go:nth-of-type(1){grid-row:1}#start .go:nth-of-type(2){grid-row:2}#start .go:nth-of-type(3){grid-row:3}#start .go:nth-of-type(4){grid-row:4}#start .go:nth-of-type(5){grid-row:5}
- #tlist,#items,#maplist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}#items>.how{grid-column:1/-1}
+ #tlist,#items,#maplist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}#items>.how,#items>.wrow{grid-column:1/-1}
  #demo{height:26vh} .trk .airm{font-size:0;width:44px}.trk .ar{width:70px}
  #tricks .card{display:grid;grid-template-columns:34% 1fr;column-gap:14px;align-content:center}
  #tricks h2,#tricks #demo,#tricks #tnote,#tricks #tback{grid-column:1}#tricks #tlist{grid-column:2;grid-row:1/span 4}
@@ -91,6 +91,11 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 #tutMsg{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);width:min(92vw,440px);background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:9px 13px;text-align:center;box-shadow:0 4px 0 var(--ink)}
 #tutMsg b{display:block;font:400 clamp(20px,3.4vh,26px) Marker;line-height:1.05}#tutMsg small{display:block;font-size:clamp(13px,2vh,16px);margin-top:3px}
 #tutMsg button:disabled{opacity:.55}#tutMsg .tb{pointer-events:auto;margin-top:6px;display:flex;gap:8px;justify-content:center}#tutMsg button{border:0;border-radius:9px;padding:5px 12px;font:700 15px Barlow;background:#d9ccb4;color:var(--ink)}#tutMsg button.go2{background:var(--pink);color:#fff}
+
+.wrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:clamp(4px,1vh,9px)}
+.wbox{display:flex;flex-direction:column;align-items:center;gap:clamp(1px,.4vh,4px);border:0;border-radius:12px;padding:clamp(4px,1vh,8px) 3px;background:var(--cream);color:var(--ink);font:700 clamp(10px,1.6vh,13px)/1.1 Barlow;text-align:center;min-width:0}
+.wbox b{font-weight:700;font-size:clamp(11px,1.8vh,14px)}.wbox small{font-size:clamp(9px,1.5vh,12px);opacity:.8}.wbox em{font-style:normal;font-size:clamp(11px,1.8vh,14px);background:var(--gold);border-radius:7px;padding:2px 6px}
+.wbox .sw{width:clamp(22px,4vh,34px);height:clamp(22px,4vh,34px)}.wbox:disabled{background:#8d7a80}.wbox:disabled em{background:transparent}.wbox.eq{outline:3px solid var(--teal)}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="left"><div class="pill" id="cash">$0</div><button class="pill" id="menuBtn">Menu</button></div><div id="right"><button class="pill" id="shopBtn">Upgrades</button><button class="pill" id="mute" aria-label="Sound">Sound on</button></div></div>
@@ -113,7 +118,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 const PLAYER=1.15; // skater size
 const ZOOM=.5; // camera: bigger = closer
 const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses 0.5 mph a second
-const WHEELS=[{n:'White wheels',mph:8,c:'#f4f0e6'},{n:'Blue wheels',mph:9.5,c:'#3d8bff'},{n:'Red speed wheels',mph:11,c:'#e23b3b'},{n:'Black wheels',mph:12.5,c:'#26242b'}]; // top speed by wheel set
+const WHEELS=[{n:'Standard White',a:'75A',mph:8,c:'#f4f0e6'},{n:'All Terrain',a:'88A',mph:9.5,c:'#3d8bff'},{n:'Spitfires',a:'96A',mph:11,c:'#e23b3b'},{n:'Pro-Formula',a:'83B',mph:12.5,c:'#26242b'}]; // top speed by wheel set
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
  kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:2,sw:'d',air:1},spin:{n:'360',t:.56,pay:4,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
@@ -716,8 +721,8 @@ function quiet(){if(ac){rollG.gain.value=0;grindG.gain.value=0;}btn.on=false;btn
 function shop(){const b=$('items');b.innerHTML='';const add=(n,d,lv,c,f,own,k2=MAXLV)=>{const e=document.createElement('button');e.className='item';e.disabled=own||save.cash<c;
     e.innerHTML='<span><strong>'+n+'</strong>'+d+(lv==null?'':'<br>'+Array.from({length:k2},(_,i)=>'<i class="bar'+(i<lv?' f':'')+'"></i>').join(''))+'</span><em>'+(own?'Maxed':money(c))+'</em>';e.onclick=()=>{save.cash-=c;f();store();ui();snd.bank();shop();};b.append(e);};
   const h=document.createElement('p');h.className='how';h.textContent='You have '+money(save.cash)+(save.best?'. Best bank: '+money(save.best):'');b.append(h);
-  {const lv=Math.min(3,save.up.wheels||0);WHEELS.forEach((w,i)=>{const cost=i?upCost(i-1):0,own=i<=lv,e=document.createElement('button');e.className='item'+(i===lv?' eq':'');e.disabled=own||i!==lv+1||save.cash<cost;
-    e.innerHTML='<i class="sw" style="background:'+w.c+'"></i><span><strong>'+w.n+'</strong>'+w.mph+' mph top speed</span><em>'+(i===lv?'Using':own?'Owned':money(cost))+'</em>';e.onclick=()=>{save.cash-=cost;save.up.wheels=i;store();ui();snd.bank();shop();};b.append(e);});}
+  {const lv=Math.min(3,save.up.wheels||0),row=document.createElement('div');row.className='wrow';WHEELS.forEach((w,i)=>{const cost=i?upCost(i-1):0,own=i<=lv,e=document.createElement('button');e.className='wbox'+(i===lv?' eq':'');e.disabled=own||i!==lv+1||save.cash<cost;
+    e.innerHTML='<i class="sw" style="background:'+w.c+'"></i><b>'+w.n+'</b><small>'+w.a+' &middot; '+w.mph+' mph</small><em>'+(i===lv?'Using':own?'Owned':money(cost))+'</em>';e.onclick=()=>{save.cash-=cost;save.up.wheels=i;store();ui();snd.bank();shop();};row.append(e);});b.append(row);}
   for(const k in UPS){if(k==='wheels')continue;const l=save.up[k];add(UPS[k].n,UPS[k].d,l,upCost(Math.min(l,maxLv(k)-1)),()=>save.up[k]++,l>=maxLv(k),maxLv(k));}
   add(save.truck?'You are sponsored':'Get sponsored','Everything you bank is doubled',null,TRUCK,()=>save.truck=true,save.truck);}
 function setPark(i){save.map=i;loadPark(MAPS[i]);size();bgImg.src=PARK.img;spawn();cam.x=P.x;cam.y=P.y;store();}
