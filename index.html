@@ -87,7 +87,7 @@ const inR=(q,x,y)=>x>q.x0&&x<q.x1&&y>q.y0&&y<q.y1;
 const pipeAt=(x,y)=>PIPES.find(q=>inR(q,x,y));
 const inPipe=(x,y)=>!!pipeAt(x,y);
 const rampAt=(x,y)=>RAMPS.find(q=>q.ins?q.ins(x,y):inR(q,x,y));
-const rampH=(q,x,y)=>{if(q.ridge){const[pl,rl,rr,pr]=q.rg,a=q.x0+pl,b=q.x1-pr;if(x<=a||x>=b)return 0;if(x<rl)return q.h*Math.pow((x-a)/(rl-a),1.7);if(x<=rr)return q.h;return q.h*Math.pow((b-x)/(b-rr),1.7);}
+const rampH=(q,x,y)=>{if(q.flat)return q.h;if(q.ridge){const[pl,rl,rr,pr]=q.rg,a=q.x0+pl,b=q.x1-pr;if(x<=a||x>=b)return 0;if(x<rl)return q.h*Math.pow((x-a)/(rl-a),1.7);if(x<=rr)return q.h;return q.h*Math.pow((b-x)/(b-rr),1.7);}
   if(q.A){const t=Math.max(0,Math.min(1,((x-q.A[0])*q.ux+(y-q.A[1])*q.uy)/q.L));return q.curve?q.h*t*t:q.h*t;}
   let s,L;if(q.dir==='W'){s=q.x1-x;L=q.x1-q.x0;}else if(q.dir==='E'){s=x-q.x0;L=q.x1-q.x0;}else if(q.dir==='N'){s=q.y1-y;L=q.y1-q.y0;}else{s=y-q.y0;L=q.y1-q.y0;}
   const Lr=L-q.deck;if(s>=Lr)return q.h;const t=Math.max(0,s/Lr);return q.curve?q.h*t*t:q.h*t;};
@@ -111,10 +111,10 @@ const sc=(x,y,z)=>[x,y+z*K,z]; // a point read off the picture, plus its height
 const PR=(x,y,z)=>sc(f(x),f(y),z);
 const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 // a ramp described by its drawn base edge and drawn lip edge (picture coordinates): turned into a rotated rectangle on the ground
-function edgeRamp(q){const[b0,b1]=q.base,[l0,l1]=q.lip,sh=q.h*K/F,L0=[l0[0],l0[1]+sh],L1=[l1[0],l1[1]+sh],A=[(b0[0]+b1[0])/2,(b0[1]+b1[1])/2],B=[(L0[0]+L1[0])/2,(L0[1]+L1[1])/2];
+function edgeRamp(q){const sh=q.h*K/F,b0=q.base[0].slice(),b1=q.base[1].slice(),[l0,l1]=q.lip;if(q.bl){b0[1]+=sh;b1[1]+=sh;}const L0=[l0[0],l0[1]+sh],L1=[l1[0],l1[1]+sh],A=[(b0[0]+b1[0])/2,(b0[1]+b1[1])/2],B=[(L0[0]+L1[0])/2,(L0[1]+L1[1])/2];
   let ex=b1[0]-b0[0],ey=b1[1]-b0[1];const el=Math.hypot(ex,ey);ex/=el;ey/=el;let nx=ey,ny=-ex;if((B[0]-A[0])*nx+(B[1]-A[1])*ny<0){nx=-nx;ny=-ny;}
   const len=(B[0]-A[0])*nx+(B[1]-A[1])*ny,M=[(A[0]+B[0])/2,(A[1]+B[1])/2];
-  return{A:[M[0]-nx*len/2,M[1]-ny*len/2],B:[M[0]+nx*len/2,M[1]+ny*len/2],w:(el+Math.hypot(l1[0]-l0[0],l1[1]-l0[1]))/2,h:q.h,curve:q.curve,spot:q.spot,name:q.name};}
+  return{A:[M[0]-nx*len/2,M[1]-ny*len/2],B:[M[0]+nx*len/2,M[1]+ny*len/2],w:(el+Math.hypot(l1[0]-l0[0],l1[1]-l0[1]))/2,h:q.h,curve:q.curve,spot:q.spot,name:q.name,flat:q.flat,sub:q.sub};}
 const MAPS=[
 {name:'Day park',img:'map.jpg',pools:[[[136,434],[154,476],[197,508],[293,521],[359,573],[437,583],[475,573],[516,545],[555,464],[577,452],[638,443],[671,424],[692,394],[696,355],[666,305],[610,281],[552,283],[480,324],[437,327],[358,284],[293,280],[234,300],[183,340],[146,383]],[[1312,989],[1321,1045],[1353,1076],[1424,1110],[1448,1187],[1483,1214],[1528,1227],[1589,1224],[1626,1208],[1685,1152],[1779,1121],[1816,1071],[1811,1022],[1770,979],[1714,960],[1629,961],[1556,913],[1499,897],[1435,899],[1379,916],[1334,948]],[[266,1602],[219,1622],[188,1659],[186,1706],[231,1760],[234,1785],[172,1841],[159,1876],[162,1911],[178,1909],[222,1955],[341,1974],[385,1954],[407,1932],[431,1846],[512,1836],[549,1821],[576,1793],[591,1793],[597,1745],[579,1715],[540,1688],[508,1678],[431,1677],[358,1610],[315,1599]],[[1832,2611],[1800,2578],[1760,2563],[1660,2564],[1480,2668],[1461,2694],[1459,2728],[1482,2764],[1527,2789],[1573,2798],[1639,2790],[1815,2686],[1836,2655]]],
  pipes:[[600,82,799,187,80,34,38],[54,380,185,456,60,21,42]],ramps:[{b:[50,1018,180,1135],dir:'W',h:90,deck:59,curve:1,spot:'quarter'},{A:[703.2,596.3],B:[728.5,550.9],w:79,h:70,curve:1,spot:'bank'},{base:[[498.8,996.9],[563.8,1034.6]],lip:[[541.9,932.7],[599.6,961.5]],h:80,curve:1,spot:'corner'},
@@ -126,13 +126,15 @@ const MAPS=[
   [[[428,945],[433,925],[452,912],[480,900],[514,880]],26,'curve','Curved rail',1],[[[253,470],[306,426]],26,'slant','Slant rail',1],[[[209,821],[298,766]],26,'slant','Slant rail',1],[[[382,133],[520,133]],22,'bar','Flat bar',1],[[[425,634],[425,682]],62,'box','Box grind']],
  spot:[415,985],lim:[40,790,66,1168],spawn:[410,1155],goose:[[330,385],[430,595],[740,1150],[160,1155],[480,600]],vq:[0]},
 {name:'Snow night park',img:'map2.jpg',pools:[[[792,385],[771,382],[769,363],[737,320],[684,294],[600,291],[594,282],[540,304],[410,284],[334,289],[275,307],[274,316],[185,365],[151,429],[145,488],[170,493],[204,543],[258,575],[347,593],[349,613],[405,609],[449,595],[444,577],[486,555],[527,512],[541,512],[543,521],[564,498],[595,496],[599,484],[613,482],[615,469],[713,460],[724,464],[726,476],[779,431]]],
- pipes:[[568,80,800,251,80,32,50],[262,536,571,691,75,38,40,[417,22,58]],[106,1012,332,1138,65,36,38]],
- ramps:[{b:[135,466,226,552],dir:'W',h:60,deck:29,curve:1,spot:'quarter'},{base:[[103,408.2],[163.5,367]],lip:[[57.6,342.4],[123.5,310]],h:60,curve:1,spot:'bank'},{base:[[658.8,566.5],[738.2,610.6]],lip:[[704.1,494.7],[783.5,538.8]],h:70,curve:1,spot:'corner'},{base:[[201,794.1],[253,763.5]],lip:[[170,746],[222,715.5]],h:40,curve:1,spot:'kicker'},{b:[546,776,622,840],dir:'W',h:45,deck:36,curve:0,spot:'kicker'},{b:[682,752,788,863],dir:'E',h:70,deck:32,curve:1,spot:'quarter'},{base:[[551,1110.6],[599,1153]],lip:[[601,1066],[649,1108]],h:40,curve:0,spot:'bank'},{base:[[642,1054],[682,1097]],lip:[[715,1012],[763,1040]],h:60,curve:1,spot:'corner'}],
- boxes:[{k:'d',cx:322,cy:415,hw:78,hh:48,z:40,ut:.3},{k:'d',cx:675,cy:366,hw:78,hh:41,z:38,ut:.35},{k:'d',cx:425,cy:878,hw:72,hh:42,z:30,ut:.4}],
+ pipes:[[568,82,800,251,80,34,46],[262,536,571,691,75,38,40,[417,22,58]],[106,1012,332,1138,65,31,43]],
+ ramps:[{b:[135,466,226,552],dir:'W',h:60,deck:29,curve:1,spot:'quarter'},{base:[[103,408.2],[163.5,367]],lip:[[57.6,342.4],[123.5,310]],h:60,curve:1,spot:'bank'},{base:[[658.8,566.5],[738.2,610.6]],lip:[[704.1,494.7],[783.5,538.8]],h:70,curve:1,spot:'corner'},{base:[[201,794.1],[253,763.5]],lip:[[170,746],[222,715.5]],h:40,curve:1,spot:'kicker'},{b:[546,776,622,840],dir:'W',h:45,deck:36,curve:0,spot:'kicker'},{b:[697,768,787,863],dir:'E',h:86,deck:37,curve:1,spot:'quarter'},{base:[[550,1111],[605,1150]],lip:[[600,1068],[645,1105]],h:60,curve:1,spot:'bank'},{base:[[668,1055],[712,1092]],lip:[[710,1012],[760,1040]],h:70,curve:1,spot:'corner'},{base:[[600,1068],[645,1105]],bl:1,lip:[[632,1050],[677,1087]],h:60,flat:1,sub:6,spot:'bank'},{base:[[668,1055],[712,1092]],lip:[[632,1050],[677,1087]],h:60,curve:1,sub:7,spot:'corner'},
+  {base:[[369,891],[398,908]],lip:[[392,861],[425,880]],h:32,curve:0,sub:99,spot:'box'},{base:[[454,908],[483,891]],lip:[[425,880],[460,860]],h:32,curve:0,sub:99,spot:'box'},{base:[[398,838],[369,855]],lip:[[427,842],[392,861]],h:32,curve:0,sub:99,spot:'box'},{base:[[483,855],[454,838]],lip:[[460,860],[427,842]],h:32,curve:0,sub:99,spot:'box'}],
+ boxes:[{k:'d',cx:322,cy:415,hw:78,hh:48,z:40,ut:.3},{k:'d',cx:675,cy:366,hw:78,hh:41,z:38,ut:.35},{k:'d',cx:426,cy:873,hw:34,hh:19,z:32,ut:.97}],
  stairs:[[418,252,488,342],[130,296,198,352],[628,484,696,545],[712,890,766,940],[100,866,153,940]],
- ledges:[[385,173,488,173,9,28,"ledge"],[480,430,548,462,9,30,"hubba"],[60,476,60,520,13,38,"ledge"],[772,658,772,698,12,40,"ledge"],[98,652,98,715,10,40,"hubba"],[240,964,335,964,7,22,"ledge"],[409,255,409,340,9,40,"hubba"],[497,255,497,340,9,40,"hubba"],[158,266,208,318,10,40,"hubba"],[610,508,660,462,10,40,"hubba"],[590,356,676,305,10,35,"hubba"],[682,352,695,372,8,30,"ledge"],[703,876,782,872,9,28,"ledge"],[700,938,782,933,10,36,"hubba"],[38,935,165,935,10,36,"hubba"],[407,1078,407,1140,10,34,"ledge"],[463,1058,463,1140,8,34,"ledge"]],
+ ledges:[[385,173,488,173,9,28,"ledge"],[480,430,548,462,9,30,"hubba"],[60,476,60,520,13,38,"ledge"],[772,658,772,698,12,40,"ledge"],[98,652,98,715,10,40,"hubba"],[240,964,335,964,7,22,"ledge"],[409,255,409,340,9,40,"hubba"],[497,255,497,340,9,40,"hubba"],[158,266,208,318,10,40,"hubba"],[610,508,660,462,10,40,"hubba"],[590,356,676,305,10,35,"hubba"],[682,352,695,372,8,30,"ledge"],[703,876,782,872,9,28,"ledge"],[700,938,782,933,10,36,"hubba"],[38,935,88,935,10,36,"hubba"],[407,1078,407,1140,10,34,"ledge"],[463,1058,463,1140,8,34,"ledge"]],
+ walls:[[88,935,168,935,10,36]],
  fixed:[[312,92,362,92,8,42],[540,82,540.3,82,13,46],[159,92,159.3,92,7,70],[573,92,573.3,92,7,70]],
- rails:[[[[375,119],[500,119]],20,'bar','Flat bar',1],[[[262,269],[353,216]],20,'slant','Slant rail',1],[[[453,252],[453,346]],36,'rail','Handrail'],[[[662,655],[660,700],[645,722],[610,742]],22,'curve','Kink rail',1],[[[176,636],[176,700]],24,'bar','Flat bar',1],
+ rails:[[[[375,119],[500,119]],20,'bar','Flat bar',1],[[[262,269],[353,216]],20,'slant','Slant rail',1],[[[453,252],[453,346]],36,'rail','Handrail'],[[[661,654],[661,691],[657,701],[640,713],[612,731]],22,'curve','Kink rail',1],[[[176,636],[176,700]],24,'bar','Flat bar',1],
   [[[215,887],[294,837]],20,'slant','Slant rail',1],[[[509,992],[597,927]],20,'slant','Slant rail',1],[[[88,916],[159,943]],36,'rail','Handrail'],[[[700,931],[768,913]],36,'rail','Handrail']],
  spot:[415,770],lim:[40,790,66,1168],spawn:[380,1160],goose:[[330,1162],[700,1162],[430,775],[420,500],[720,440]],vq:[0]}];
 function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push({id:++n,kind,name,x:f(x),y:f(y)});return n;};
@@ -142,12 +144,14 @@ function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push(
   RAMPS=M.ramps.map(q=>q.base?edgeRamp(q):q).map(q=>{if(q.A){const A=q.A.map(f),B=q.B.map(f),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,hw=f(q.w)/2,c=[[A[0]-uy*hw,A[1]+ux*hw],[A[0]+uy*hw,A[1]-ux*hw],[B[0]+uy*hw,B[1]-ux*hw],[B[0]-uy*hw,B[1]+ux*hw]],xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);
     return{...q,A,B,L,ux,uy,hw,deck:0,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys),ins:(x,y)=>{const s=(x-A[0])*ux+(y-A[1])*uy,t=-(x-A[0])*uy+(y-A[1])*ux;return s>=0&&s<=L&&Math.abs(t)<=hw;}};}
     return{...q,x0:f(q.b[0]),y0:f(q.b[1])+q.h*K,x1:f(q.b[2]),y1:f(q.b[3]),deck:f(q.deck||0),rg:q.rg&&q.rg.map(f)};});
-  RAMPS.forEach((q,i)=>{q.id=obj('ramp',({quarter:'Quarter pipe',bank:'Quarter ramp',corner:'Quarter ramp',kicker:'Kicker'})[q.spot]+' '+(i+1),(q.x0+q.x1)/2/F,((q.y0+q.y1)/2-q.h*K/2)/F);});
-  BOXES=M.boxes.map(b=>({...b,cx:f(b.cx),cy:f(b.cy),hw:f(b.hw),hh:f(b.hh)}));BOXES.forEach((b,i)=>b.id=obj('box','Funbox '+(i+1),b.cx/F,(b.cy-b.z*K/2)/F));
+  RAMPS.forEach((q,i)=>{if(q.sub!=null)return;q.id=obj('ramp',({quarter:'Quarter pipe',bank:'Quarter ramp',corner:'Quarter ramp',kicker:'Kicker'})[q.spot]+' '+(i+1),(q.x0+q.x1)/2/F,((q.y0+q.y1)/2-q.h*K/2)/F);});
+  RAMPS.forEach(q=>{if(q.sub!=null&&q.sub!==99)q.id=RAMPS[q.sub].id;});
+  BOXES=M.boxes.map(b=>({...b,cx:f(b.cx),cy:f(b.cy),hw:f(b.hw),hh:f(b.hh)}));BOXES.forEach((b,i)=>b.id=obj('box','Funbox '+(i+1),b.cx/F,(b.cy-b.z*K/2)/F));RAMPS.forEach(q=>{if(q.sub===99)q.id=BOXES[BOXES.length-1].id;});
   LEDGES=M.ledges.map(([ax,ay,bx,by,r,z,sp])=>({a:[f(ax),f(ay)+z*K],b:[f(bx),f(by)+z*K],r:f(r),z,sp,id:obj('ledge',({ledge:'Ledge',hubba:'Hubba',step:'Step ledge'})[sp]+' '+(n+1),(ax+bx)/2,(ay+by)/2)}));
   FIXED=M.fixed.map(([ax,ay,bx,by,r,z],i)=>{const o=[f(ax),f(ay),f(bx),f(by),f(r),z];o.id=obj('fixed','Fixed object '+(i+1),(ax+bx)/2,(ay+by)/2-z*K/F/2);return o;});
   STAIRS=M.stairs.map((a,i)=>({x0:f(a[0]),y0:f(a[1]),x1:f(a[2]),y1:f(a[3]),id:obj('stairs','Stairs '+(i+1),(a[0]+a[2])/2,(a[1]+a[3])/2)}));
-  SOLIDS=LEDGES.map(l=>[l.a[0],l.a[1],l.b[0],l.b[1],l.r,l.z]).concat(FIXED);
+  const WALLS=(M.walls||[]).map(([ax,ay,bx,by,r,z])=>[f(ax),f(ay)+z*K,f(bx),f(by)+z*K,f(r),z]);
+  SOLIDS=LEDGES.map(l=>[l.a[0],l.a[1],l.b[0],l.b[1],l.r,l.z]).concat(FIXED,WALLS);
   VERTS=[];PIPES.forEach(q=>{VERTS.push({x:q.l,d:1,f:(x,y)=>inR(q,x,y),z:q.h,s:'pipe'},{x:q.r,d:-1,f:(x,y)=>inR(q,x,y),z:q.h,s:'pipe'});});
   for(const i of M.vq||[]){const q=RAMPS[i];VERTS.push({x:q.x0+q.deck,d:1,f:(x,y)=>inR(q,x,y),z:q.h,s:'quarter'});}
   RAILS=[];legs=[];
@@ -160,7 +164,7 @@ function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push(
      OCC.push({t:e=>e.z<-3&&poolAt(e.x,e.y)===q,dim:.22,p:lo.concat([[q.b[2],q.b[3]+170],[q.b[0],q.b[3]+170]])});}
    for(const q of PIPES)o(q.x0,q.y0-q.h*K-20,q.x1,q.y1,q.y0,q.h);
    for(const q of RAMPS)o(q.x0,q.y0-q.h*K,q.x1,q.y1,q.y0,q.h);
-   for(const l of FIXED.map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],r:a[4],z:a[5]})).concat(LEDGES))o(Math.min(l.a[0],l.b[0])-l.r,Math.min(l.a[1],l.b[1])-l.r-l.z*K,Math.max(l.a[0],l.b[0])+l.r,Math.max(l.a[1],l.b[1])+l.r,Math.min(l.a[1],l.b[1])-l.r,l.z);
+   for(const l of FIXED.concat(WALLS).map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],r:a[4],z:a[5]})).concat(LEDGES))o(Math.min(l.a[0],l.b[0])-l.r,Math.min(l.a[1],l.b[1])-l.r-l.z*K,Math.max(l.a[0],l.b[0])+l.r,Math.max(l.a[1],l.b[1])+l.r,Math.min(l.a[1],l.b[1])-l.r,l.z);
    for(const b of BOXES)o(b.cx-b.hw,b.cy-b.hh-b.z*K,b.cx+b.hw,b.cy+b.hh,b.cy-b.hh+30,b.z);
    for(const s of legs)o(Math.min(s[0],s[2])-10,Math.min(s[1],s[3])-30,Math.max(s[0],s[2])+10,Math.max(s[1],s[3])+8,Math.min(s[1],s[3])-6,s[5]);}
   SPOT={x:f(M.spot[0]),y:f(M.spot[1])};BANK={x0:SPOT.x-92,x1:SPOT.x+92,y0:SPOT.y-54,y1:SPOT.y+54};LIM={x0:f(M.lim[0]),x1:f(M.lim[1]),y0:f(M.lim[2]),y1:f(M.lim[3])};}
