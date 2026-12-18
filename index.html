@@ -55,9 +55,9 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 <script>
 'use strict';
 /* ====== TWEAK THESE ====== */
-const PLAYER=.78; // skater size
-const ZOOM=.8; // camera: bigger = closer
-const CFG={cruise:130,wheelStep:8.1,accel:300,turn:5.2,gravity:900,ollieMin:300,ollieMax:410,goosePots:3};
+const PLAYER=1.17; // skater size
+const ZOOM=1; // camera: bigger = closer
+const CFG={cruise:195,wheelStep:12.2,accel:450,turn:5.2,gravity:900,ollieMin:300,ollieMax:410,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
  kick:{n:'Kickflip',t:.40,pay:10,sw:'f',air:1},shove:{n:'Shove-it',t:.36,pay:10,sw:'b',air:1},spin:{n:'360',t:.56,pay:20,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:15,sw:'h',air:2},
  front:{n:'Front flip',t:.60,pay:40,sw:'ff',air:3},back:{n:'Backflip',t:.60,pay:40,sw:'bb',air:3},spin2:{n:'720',t:.95,pay:60,sw:'ss',air:4},christ:{n:'Christ air',t:.85,pay:80,sw:'fb',air:4}};
@@ -248,7 +248,7 @@ function step(dt){
   }
   move(dt);
   if(!P.air&&!P.bail&&inCouch(P.x,P.y)){P.z=ground(P.x,P.y);P.vz=470+25*save.up.board;takeoff('couch');snd.boing();puff(P.x,P.y,P.z,8,'#f0cf7a');P.squash=.6;}
-  sp=Math.hypot(P.vx,P.vy);const cap=505;if(sp>cap){P.vx*=cap/sp;P.vy*=cap/sp;}
+  sp=Math.hypot(P.vx,P.vy);const cap=760;if(sp>cap){P.vx*=cap/sp;P.vy*=cap/sp;}
   if(sp>25&&!(P.air&&P.vert))P.head=Math.atan2(P.vy,P.vx);
   if(P.air&&P.grindCd<=0&&P.vz<140)tryGrind();
   if(!P.air&&P.y>BANK.y0-6&&P.y<BANK.y1&&P.x>BANK.x0&&P.x<BANK.x1&&P.bankCd<=0){P.bankCd=.5;bank();}
