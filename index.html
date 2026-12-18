@@ -143,7 +143,7 @@ const MAPS=[
  ledges:[[192,215,192,330,10,38,"ledge"],[316,215,316,330,10,38,"ledge"],[516,215,516,330,10,38,"ledge"],[640,215,640,330,10,38,"ledge"],[184,428,184,549,10,38,"ledge"],[311,428,311,549,10,38,"ledge"],[520,428,520,549,10,38,"ledge"],[648,428,648,549,10,38,"ledge"],[176,642,176,765,10,38,"ledge"],[308,642,308,765,10,38,"ledge"],[524,642,524,765,10,38,"ledge"],[654,642,654,765,10,38,"ledge"],[168,868,168,997,10,38,"ledge"],[305,868,305,997,10,38,"ledge"],[526,868,526,997,10,38,"ledge"],[662,868,662,997,10,38,"ledge"]],
  fixed:[],
  rails:[[[[252,213],[252,328]],36,'rail','Handrail'],[[[578,213],[578,328]],36,'rail','Handrail'],[[[246,426],[246,547]],36,'rail','Handrail'],[[[584,426],[584,547]],36,'rail','Handrail'],[[[242,640],[242,763]],36,'rail','Handrail'],[[[589,640],[589,763]],36,'rail','Handrail'],[[[237,866],[237,995]],36,'rail','Handrail'],[[[594,866],[594,995]],36,'rail','Handrail']],
- spot:[415,618],lim:[112,712,135,1170],spawn:[415,1120],goose:[[250,1130],[600,1120],[415,618],[220,590],[610,590]],vq:[],tilt:[205,1080,230,328,515],big:1.2}];
+ spot:[415,618],lim:[112,712,135,1170],spawn:[415,1120],goose:[[250,1130],[600,1120],[415,618],[220,590],[610,590]],vq:[],tilt:[205,1080,230,328,515],zm:.577,big:1.732}];
 function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push({id:++n,kind,name,x:f(x),y:f(y)});return n;};
   POOLS=M.pools.map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return{p,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};});
   POOLS.forEach((q,i)=>obj('pool','Bowl '+(i+1),(q.b[0]+q.b[2])/2/F,(q.b[1]+q.b[3])/2/F));
@@ -192,7 +192,7 @@ let sw=null,trails=[];const stick={on:false,id:null,ox:0,oy:0,x:0,y:0},btn={on:f
 let P,goose=null,texts=[],parts=[],cam={x:f(410),y:f(1100)},line;
 function newLine(){line={pot:0,spots:[],mult:1,rep:{},laps:0};drawPot();}
 function spawn(){P={x:f(PARK.spawn[0]),y:f(PARK.spawn[1]),z:0,vx:0,vy:-190,vz:0,air:false,airT:0,head:-Math.PI/2,crouch:0,charge:0,trick:null,done:[],grind:null,grindD:0,grindCd:0,from:null,y0:0,lock:0,push:0,bail:null,squash:0,bankCd:0};goose=null;newLine();}
-function size(){W=innerWidth;H=innerHeight;D=Math.min(2.5,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;S=Math.max(W/512,H/768)*ZOOM;}
+function size(){W=innerWidth;H=innerHeight;D=Math.min(2.5,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;S=Math.max(W/512,H/768)*ZOOM*((PARK&&PARK.zm)||1);}
 addEventListener('resize',size);size();
 /* ====== SOUND ====== */
 let ac=null,muted=false,rollG,grindG,noiseB;
@@ -619,7 +619,7 @@ function shop(){const b=$('items');b.innerHTML='';const add=(n,d,lv,c,f,own,k2=M
   const h=document.createElement('p');h.className='how';h.textContent='You have '+money(save.cash)+(save.best?'. Best bank: '+money(save.best):'');b.append(h);
   for(const k in UPS){const l=save.up[k];add(UPS[k].n,UPS[k].d,l,upCost(Math.min(l,maxLv(k)-1)),()=>save.up[k]++,l>=maxLv(k),maxLv(k));}
   add(save.truck?'You are sponsored':'Get sponsored','Everything you bank is doubled',null,TRUCK,()=>save.truck=true,save.truck);}
-function setPark(i){save.map=i;loadPark(MAPS[i]);bgImg.src=PARK.img;spawn();cam.x=P.x;cam.y=P.y;store();}
+function setPark(i){save.map=i;loadPark(MAPS[i]);size();bgImg.src=PARK.img;spawn();cam.x=P.x;cam.y=P.y;store();}
 function mapsMenu(){const L=$('maplist');L.innerHTML='';MAPS.forEach((m,i)=>{const b=document.createElement('button');b.className='mapc'+(save.map===i?' eq':'');b.innerHTML='<img src="thumb'+(i+1)+'.jpg" alt=""><span>'+m.name+'<small>'+(save.map===i?'Playing here':'Tap to play here')+'</small></span>';b.onclick=()=>{if(save.map!==i)setPark(i);$('maps').classList.remove('on');$('start').classList.add('on');};L.append(b);});}
 $('mapsBtn').onclick=()=>{audio();$('start').classList.remove('on');mapsMenu();$('maps').classList.add('on');};
 $('mback').onclick=()=>{$('maps').classList.remove('on');$('start').classList.add('on');};
