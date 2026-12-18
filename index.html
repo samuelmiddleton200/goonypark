@@ -143,7 +143,7 @@ const MAPS=[
  ledges:[[192,215,192,330,10,38,"ledge"],[316,215,316,330,10,38,"ledge"],[516,215,516,330,10,38,"ledge"],[640,215,640,330,10,38,"ledge"],[184,428,184,549,10,38,"ledge"],[311,428,311,549,10,38,"ledge"],[520,428,520,549,10,38,"ledge"],[648,428,648,549,10,38,"ledge"],[176,642,176,765,10,38,"ledge"],[308,642,308,765,10,38,"ledge"],[524,642,524,765,10,38,"ledge"],[654,642,654,765,10,38,"ledge"],[168,868,168,997,10,38,"ledge"],[305,868,305,997,10,38,"ledge"],[526,868,526,997,10,38,"ledge"],[662,868,662,997,10,38,"ledge"]],
  fixed:[],
  rails:[[[[252,213],[252,328]],36,'rail','Handrail'],[[[578,213],[578,328]],36,'rail','Handrail'],[[[246,426],[246,547]],36,'rail','Handrail'],[[[584,426],[584,547]],36,'rail','Handrail'],[[[242,640],[242,763]],36,'rail','Handrail'],[[[589,640],[589,763]],36,'rail','Handrail'],[[[237,866],[237,995]],36,'rail','Handrail'],[[[594,866],[594,995]],36,'rail','Handrail']],
- spot:[415,618],lim:[112,712,135,1170],spawn:[415,1120],goose:[[250,1130],[600,1120],[415,618],[220,590],[610,590]],vq:[],tilt:[205,1080,125,328,515]}];
+ spot:[415,618],lim:[112,712,135,1170],spawn:[415,1120],goose:[[250,1130],[600,1120],[415,618],[220,590],[610,590]],vq:[],tilt:[205,1080,230,328,515],big:1.2}];
 function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push({id:++n,kind,name,x:f(x),y:f(y)});return n;};
   POOLS=M.pools.map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return{p,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};});
   POOLS.forEach((q,i)=>obj('pool','Bowl '+(i+1),(q.b[0]+q.b[2])/2/F,(q.b[1]+q.b[3])/2/F));
@@ -279,7 +279,7 @@ function step(dt){
       const m=CFG.turn*dt*(sp<130?1.7:1);cur+=Math.max(-m,Math.min(m,d));
       if(Math.abs(d)>2.2)sp=Math.max(70,sp-420*dt);
       if(sp<max){if(sp<max*.8&&!btn.on&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y))P.pushing=.12;sp=Math.min(max,sp+CFG.accel*dt);}P.vx=Math.cos(cur)*sp;P.vy=Math.sin(cur)*sp;}
-    sp=Math.hypot(P.vx,P.vy);const drag=sp>max?.32:sl>.25?0:.16;P.vx*=1-drag*dt;P.vy*=1-drag*dt;
+    sp=Math.hypot(P.vx,P.vy);const inT=PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4])));const drag=inT?.07:sp>max?.32:sl>.25?0:.16;P.vx*=1-drag*dt;P.vy*=1-drag*dt;
     const e=3,df=(a,b)=>{const q=a-b;return Math.abs(q)>19?0:q/(2*e);};
     const gx=df(ground(P.x+e,P.y),ground(P.x-e,P.y)),gy=df(ground(P.x,P.y+e),ground(P.x,P.y-e)),q=CFG.gravity*.62/(1+gx*gx+gy*gy);
     P.vx-=gx*q*dt;P.vy-=gy*q*dt;
@@ -524,7 +524,7 @@ function drawBody(J,alpha=1){
   for(const q of L){if(q.pat){camoP=camoP||g.createPattern(camo,'repeat');checkP=checkP||g.createPattern(check,'repeat');cloth(q.h,q.pat==='camo'?camoP:checkP,q.a,q.b,q.sc,q.d<body-5);}else part(q.h,q.c,q.d<body-5);if(q.after)q.after();}
   g.globalAlpha=1;}
 function shadow(x,y,h,z,r){const k=Math.max(.45,1-z/420);g.fillStyle='rgba(45,18,52,'+(.42*k+.06)+')';g.beginPath();g.ellipse(x+3+z*.1,y-h*.92+2+z*.04,r*k,r*.46*k,.12,0,7);g.fill();}
-function drawSkater(alpha=1){const X=P.x,Y=P.y-P.z*.92;g.save();g.translate(X,Y);{const k=PLAYER*Math.max(.8,Math.min(1.2,1+P.z/430));g.scale(k,k);};g.translate(-X,-Y);skaterParts(alpha);g.restore();}
+function drawSkater(alpha=1){const X=P.x,Y=P.y-P.z*.92;g.save();g.translate(X,Y);{const k=PLAYER*(PARK.big||1)*Math.max(.8,Math.min(1.2,1+P.z/430));g.scale(k,k);};g.translate(-X,-Y);skaterParts(alpha);g.restore();}
 function skaterParts(alpha){
   if(P.bail){const b=P.bail.board;if(alpha===1){shadow(b.x,b.y,ground(b.x,b.y),b.z,18);drawBoard(b.x,b.y,b.z,b.r,b.f,0);}drawBody(P.bail.pts.map(p=>[p.x,p.y,p.z]),alpha);return;}
   const t=P.trick,hd=P.head+spinOf(t),fl=flipOf(t);
