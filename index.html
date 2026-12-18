@@ -78,7 +78,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 <div id="pot"></div>
 <div class="sheet on" id="start"><div class="card"><h1>Goony Park</h1>
 <p class="how"><b>Left thumb:</b> drag to steer.</p>
-<p class="how"><b>Right thumb:</b> hold, then let go to jump.</p>
+<p class="how"><b>Right thumb:</b> tap to push, or hold then let go to jump.</p>
 <p class="how"><b>In the air:</b> swipe anywhere on the screen to do tricks.</p>
 <p class="how"><b>Your money isn't safe</b> until you ride through the BANK circle. Every new spot you hit adds to your multiplier. Bail and you lose it.</p>
 <button class="go red" id="go">Drop in</button><button class="go blk" data-tricks>Tricks</button><button class="go wood" id="upg">Upgrades</button><button class="go wht" id="wardBtn">Shop</button><button class="go grn" id="mapsBtn">Maps</button></div></div>
@@ -244,7 +244,10 @@ const keys={};const kd=()=>{stick.x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLef
 addEventListener('keydown',e=>{if(e.repeat||!running)return;{const q={i:[0,-1],k:[0,1],j:[-1,0],l:[1,0]}[e.key];if(q){if(P.air)swipe(q[0],q[1]);return;}}if(e.key===' '){e.preventDefault();audio();if(P.bail){if(P.bail.t>.35)spawn();}else press();return;}keys[e.key]=1;kd();});
 addEventListener('keyup',e=>{if(e.key===' '){release();return;}keys[e.key]=0;kd();});
 function press(){if(btn.on||!running)return;btn.on=true;P.charge=0;}
-function release(){if(!btn.on)return;btn.on=false;if(!running||P.bail)return;if(!P.air)ollie();}
+const TAP=.18; // shorter than this = a tap (push), longer = a hold (jump)
+function release(){if(!btn.on)return;btn.on=false;if(!running||P.bail)return;if(P.air)return;
+  if(P.charge<TAP&&!P.grind&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y)){if(P.pt==null||P.pt>.3)P.pt=0;P.charge=0;return;} // tap: push, done on release
+  ollie();}
 function ollie(){const k=Math.min(1,P.charge/.35),b=1+.07*save.up.board;P.squash=0;snd.pop();
   if(P.grind){endGrind();P.vz=270*b;}else{P.vz=Math.max(0,P.vz)*.6+(CFG.ollieMin+(CFG.ollieMax-CFG.ollieMin)*k)*b;}
   takeoff();puff(P.x,P.y,P.z,5);P.charge=0;}
@@ -293,18 +296,18 @@ function step(dt){
   P.lock=Math.max(0,P.lock-dt);P.grindCd-=dt;P.bankCd-=dt;
   if(P.bail){ragStep(dt);return;}
   if(btn.on)P.charge+=dt;
-  const tgt=btn.on&&!P.air?1:0;P.crouch+=(tgt-P.crouch)*Math.min(1,dt*14);{let a=0,b=0;if(!P.air&&!P.grind){const e=3,q=(u,v)=>Math.abs(u-v)>19?0:(u-v)/(2*e);a=q(ground(P.x+e,P.y),ground(P.x-e,P.y));b=q(ground(P.x,P.y+e),ground(P.x,P.y-e));}
+  const tgt=btn.on&&!P.air&&P.charge>=TAP?1:0;P.crouch+=(tgt-P.crouch)*Math.min(1,dt*14);{let a=0,b=0;if(!P.air&&!P.grind){const e=3,q=(u,v)=>Math.abs(u-v)>19?0:(u-v)/(2*e);a=q(ground(P.x+e,P.y),ground(P.x-e,P.y));b=q(ground(P.x,P.y+e),ground(P.x,P.y-e));}
     const k=Math.min(1,dt*(P.air?3:14));P.nx=(P.nx||0)+(a-(P.nx||0))*k;P.ny=(P.ny||0)+(b-(P.ny||0))*k;}
   P.squash*=Math.exp(-dt*7);P.pushing=(P.pushing||0)-dt;{const a=Math.atan2(P.vy,P.vx),w=Math.hypot(P.vx,P.vy)>40&&P.lastA!=null?Math.atan2(Math.sin(a-P.lastA),Math.cos(a-P.lastA))/dt:0;P.lastA=a;P.lean=(P.lean||0)+(Math.max(-1,Math.min(1,w/5))-(P.lean||0))*Math.min(1,dt*9);}
   if(P.grind)return grindStep(dt);
   const sl=Math.hypot(stick.x,stick.y),max=(CFG.cruise+CFG.wheelStep*save.up.wheels)*(1+.03*Math.min(10,line.mult-1));
   let sp=Math.hypot(P.vx,P.vy);
   if(!P.air){
+    if(P.pt!=null){P.pt+=dt;P.pc=P.pt;P.pushing=.12;if(P.pt<.2&&sp<max){const d0=sp>15?Math.atan2(P.vy,P.vx):P.head,add=Math.min(max-sp,(22+64*Math.max(0,1-sp/max))*dt/.2);P.vx+=Math.cos(d0)*add;P.vy+=Math.sin(d0)*add;}if(P.pt>=.5)P.pt=null;sp=Math.hypot(P.vx,P.vy);} // a tap = one push: the speed comes while the foot is on the ground
     if(sl>.25&&!P.lock){const want=Math.atan2(stick.y,stick.x);let cur=sp>15?Math.atan2(P.vy,P.vx):P.head,d=Math.atan2(Math.sin(want-cur),Math.cos(want-cur));
       const m=CFG.turn*dt*(sp<130?1.7:1);cur+=Math.max(-m,Math.min(m,d));
       if(Math.abs(d)>2.2)sp=Math.max(70,sp-420*dt);
-      {const can=!btn.on&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y);if(can&&sp<max*.9){P.pc=(P.pc||0)+dt;P.pushing=.12;if(P.pc%.5<.2)sp=Math.min(max,sp+(14+52*Math.max(0,1-sp/max))*dt/.2);}else P.pc=0;} // one kick every half second: each push adds a bit, then he coasts and slows
-      P.vx=Math.cos(cur)*sp;P.vy=Math.sin(cur)*sp;}else P.pc=0;
+      P.vx=Math.cos(cur)*sp;P.vy=Math.sin(cur)*sp;}
     sp=Math.hypot(P.vx,P.vy);const inT=PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4])));const drag=inT?.07:sp>max?.32:.16;
     const e=3,df=(a,b)=>{const q=a-b;return Math.abs(q)>19?0:q/(2*e);};
     const gx=df(ground(P.x+e,P.y),ground(P.x-e,P.y)),gy=df(ground(P.x,P.y+e),ground(P.x,P.y-e)),bowl=inPool(P.x,P.y)||inPipe(P.x,P.y),q=CFG.gravity*(bowl?1.15:.62)/(1+gx*gx+gy*gy); // bowls and half pipes pull harder so you leave them faster
@@ -615,12 +618,12 @@ function render(dt){
   g.globalAlpha=1;if(!running)return;
   if(goose&&!goose.leave)edge(X(goose.x),Y(goose.y-20),'#fff','HONK');if(line.pot>0)edge(X(SPOT.x),Y(SPOT.y),'#ffc233','BANK');
   const bx=W-80,by=H-112,r=50;g.lineWidth=4;g.strokeStyle='rgba(255,243,217,.85)';g.fillStyle=btn.on?'rgba(226,69,143,.85)':'rgba(43,26,46,.5)';g.beginPath();g.arc(bx,by,r,0,7);g.fill();g.stroke();
-  if(btn.on&&!P.air){g.strokeStyle='#ffc233';g.lineWidth=7;g.beginPath();g.arc(bx,by,r,-1.57,-1.57+Math.min(1,P.charge/.35)*6.28);g.stroke();}
+  if(btn.on&&!P.air&&P.charge>=TAP){g.strokeStyle='#ffc233';g.lineWidth=7;g.beginPath();g.arc(bx,by,r,-1.57,-1.57+Math.min(1,P.charge/.35)*6.28);g.stroke();}
   if(P.trick){g.strokeStyle='#1fe0c9';g.lineWidth=7;g.beginPath();g.arc(bx,by,r,-1.57,-1.57+Math.max(0,Math.min(1,P.trick.a))*6.28);g.stroke();}
   if(P.air&&!P.bail){g.save();g.translate(bx,by);g.rotate(P.head);g.fillStyle='#ffc233';g.strokeStyle='#2b1a2e';g.lineWidth=4;g.beginPath();g.moveTo(r+24,0);g.lineTo(r+6,-12);g.lineTo(r+6,12);g.closePath();g.stroke();g.fill();g.restore();} // which way is forward
   g.fillStyle='#fff3d9';g.font='24px Marker';g.fillText(P.bail?'Again':P.air?'Air':'Jump',bx,by+8);
   // coaching until three tricks are landed
-  if((save.landed||0)<3&&!P.bail){let m='Hold the button...';if(P.grind)m='Grinding!';else if(P.air){const a=airLeft();m=P.trick?(P.trick.k==='grab'&&a<.32?'LET GO!':TRICKS[P.trick.k].n+'!'):P.done.length?'Nice, land it':a>.25?'Swipe for a trick!':'';}else if(btn.on)m=P.charge>.3?'Let go to jump!':'Keep holding...';
+  if((save.landed||0)<3&&!P.bail){let m='Tap to push, hold to jump';if(P.grind)m='Grinding!';else if(P.air){const a=airLeft();m=P.trick?(P.trick.k==='grab'&&a<.32?'LET GO!':TRICKS[P.trick.k].n+'!'):P.done.length?'Nice, land it':a>.25?'Swipe for a trick!':'';}else if(btn.on)m=P.charge>.3?'Let go to jump!':P.charge>=TAP?'Keep holding...':'';
     if(m){g.font='30px Marker';g.lineWidth=8;g.strokeStyle='#2b1a2e';g.strokeText(m,W/2,H-200);g.fillStyle=m==='LET GO!'||m==='Let go to jump!'?'#ffc233':'#fff3d9';g.fillText(m,W/2,H-200);}}
   const sx=stick.on?stick.ox:78,sy=stick.on?stick.oy:H-112;g.globalAlpha=stick.on?.9:.45;g.lineWidth=3;g.strokeStyle='#fff3d9';g.fillStyle='rgba(43,26,46,.35)';g.beginPath();g.arc(sx,sy,50,0,7);g.fill();g.stroke();g.fillStyle='#fff3d9';g.beginPath();g.arc(sx+stick.x*38,sy+stick.y*38,21,0,7);g.fill();g.globalAlpha=1;
 }
