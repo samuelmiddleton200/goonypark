@@ -260,7 +260,8 @@ const snd={pop(){thud(2400,.07,.5);tone(190,90,.08,'triangle',.3);},land(){thud(
   bail(){thud(500,.35,.9);tone(320,60,.5,'sawtooth',.12);},honk(){tone(430,340,.16,'sawtooth',.12);tone(450,300,.2,'square',.05,.17);},whoosh(){if(!ac||muted)return;thud(1400,.12,.16);},boing(){tone(140,520,.3,'sine',.35);}};
 /* ====== INPUT ====== */
 const pos=e=>[e.clientX,e.clientY];
-cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(tut)return; // the how-to is a video: touches do nothing
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(P.bail){if(P.bail.t>.35){spawn();btn.on=false;}else return;}
   const[x,y]=pos(e),low=y>H*.75;sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*.75}; // stick bottom left, jump bottom right, swipe everywhere
   if(low&&x<W*.48&&!stick.on){sw=null;stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.x=stick.y=0;}else if(Math.hypot(x-(W-80),y-(H-112))<=68){btn.id=e.pointerId;press();}});  // only the button itself jumps (the drawn circle is 50 wide, a little slack around it)
@@ -668,31 +669,29 @@ function edge(x,y,c,s){const t=150,b=H-185;if(x>0&&x<W&&y>60&&y<H)return;const e
   g.save();g.translate(ex,ey);g.save();g.rotate(a);g.fillStyle=c;g.strokeStyle='#2b1a2e';g.lineWidth=4;g.beginPath();g.moveTo(24,0);g.lineTo(6,-12);g.lineTo(6,12);g.closePath();g.stroke();g.fill();g.restore();g.font='15px Marker';g.lineWidth=4;g.strokeStyle='#2b1a2e';g.strokeText(s,0,28);g.fillStyle=c;g.fillText(s,0,28);g.restore();}
 let last=0,acc=0;
 /* ====== HOW TO PLAY: a guided run that pauses until you do each thing ====== */
-const TUTX={ // *Intro steps pause the game, light up the area and wait for Next (the button unlocks after 5 seconds). The task steps after them are clean: no dimming, no highlight. 10 words max each.
- stickIntro:{t:'Joystick',s:()=>'Use it to move around.',hl:'stick',pause:1},
- stick:{t:'Joystick',s:q=>'Drag it around: '+Math.min(2,q.use).toFixed(1)+'/2 seconds',hl:null},
- pushIntro:{t:'Pushing',s:()=>'Hold your finger in the glowing area to push.',hl:'top',pause:1},
- push:{t:'Push!',s:q=>'Hold your finger up top. Pushes: '+Math.min(3,pushN-q.pb)+'/3',hl:null},
- jumpIntro:{t:'Jumping',s:()=>'Hold JUMP to crouch, let go to jump.',hl:'jump',pause:1},
- jump:{t:'Jump!',s:()=>'Hold JUMP, then let go.',hl:null},
- trickIntro:{t:'Tricks',s:()=>'In the air, swipe up, right, left or down.',hl:'top',pause:1},
- trick:{t:'Tricks!',s:q=>'Swipe in the air. Tricks: '+Math.min(3,trickN-q.tb)+'/3',hl:null},
- done:{t:'You got it!',s:()=>'Check the Tricks menu for more.',hl:null}};
+const TUTX=[ // the how-to is a 12 second demo: the game plays itself, 3 seconds on each thing
+ {t:'Joystick',s:'Steer with your left thumb.',hl:'stick'},
+ {t:'Push',s:'Hold the top of the screen to push.',hl:'top'},
+ {t:'Jump',s:'Hold JUMP, let go to jump.',hl:'jump'},
+ {t:'Tricks',s:'Swipe in the air: up, down, left, right.',hl:'top'}];
 function tutRect(k){if(k==='stick')return[8,H*.75+6,W*.48-14,H/4-14];if(k==='top')return[4,4,W-8,H*.75-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
-function tutShow(){const t=TUTX[tut.step],wait=t.pause&&tut.t<5;$('tutT').textContent=t.t;$('tutS').textContent=t.s(tut);$('tutDone').style.display=tut.step==='done'?'':'none';$('tutNext').style.display=t.pause?'':'none';$('tutNext').disabled=!!wait;$('tutNext').textContent=wait?'Next in '+Math.ceil(5-tut.t):'Next';
+function tutShow(){const t=TUTX[tut.seg];$('tutT').textContent=t.t;$('tutS').textContent=t.s;$('tutDone').style.display='none';$('tutNext').style.display='none';
   const r=tutRect(t.hl),h=$('tutHL');if(r){h.style.left=r[0]+'px';h.style.top=r[1]+'px';h.style.width=r[2]+'px';h.style.height=r[3]+'px';h.style.borderRadius=t.hl==='jump'?'60px':'20px';h.classList.add('on');}else h.classList.remove('on');}
-function tutStart(){audio();$('start').classList.remove('on');spawn();running=true;frozen=false;document.body.classList.add('tuting');$('tut').classList.add('on');
-  tut={step:'stickIntro',use:0,t:0,key:'',pb:pushN,jb:jumpN,tb:trickN};tutGo('stickIntro');}
-function tutEnd(){tut=null;frozen=false;$('tut').classList.remove('on');document.body.classList.remove('tuting');running=false;quiet();$('start').classList.add('on');}
-function tutGo(k){tut.step=k;tut.t=0;tut.pb=pushN;tut.jb=jumpN;tut.tb=trickN;frozen=!!TUTX[k].pause;tutShow();}
-function tutUpdate(dt){const sl=Math.hypot(stick.x,stick.y);tut.t+=dt;
-  switch(tut.step){
-   case'stick':if(stick.on&&sl>.3)tut.use+=dt;if(tut.use>=2)tutGo('pushIntro');break;
-   case'push':if(pushN-tut.pb>=3)tutGo('jumpIntro');break;
-   case'jump':if(jumpN>tut.jb)tutGo('trickIntro');break;
-   case'trick':if(trickN-tut.tb>=3)tutGo('done');break;}
-  const key=tut.step+'|'+Math.floor(tut.use*10)+'|'+(pushN-tut.pb)+'|'+(trickN-tut.tb)+'|'+(TUTX[tut.step].pause?Math.ceil(Math.max(0,5-tut.t)):0);if(key!==tut.key){tut.key=key;tutShow();}}
-$('tutNext').onclick=()=>{if(!tut)return;const n={stickIntro:'stick',pushIntro:'push',jumpIntro:'jump',trickIntro:'trick'}[tut.step];if(n)tutGo(n);};
+function tutStart(){audio();$('start').classList.remove('on');spawn();running=true;frozen=false;document.body.classList.add('tuting');$('tut').classList.add('on');quiet();
+  const hd=-Math.PI/2;P.head=hd;P.vx=Math.cos(hd)*5*MPH;P.vy=Math.sin(hd)*5*MPH;cam.x=P.x;cam.y=P.y;
+  tut={seg:0,t:0,fl:{}};tutShow();}
+function tutEnd(){tut=null;frozen=false;$('tut').classList.remove('on');document.body.classList.remove('tuting');running=false;quiet();sw=null;$('start').classList.add('on');}
+function tutUpdate(dt){ // plays the demo: fake thumbs do each thing for 3 seconds
+  tut.t+=dt;if(tut.t>=12)return tutEnd();
+  if(P.bail){spawn();P.head=-Math.PI/2;P.vx=0;P.vy=-5*MPH;}
+  const seg=Math.min(3,Math.floor(tut.t/3)),l=tut.t-seg*3;
+  if(seg!==tut.seg){tut.seg=seg;tut.fl={};quiet();sw=null;tutShow();}
+  const F=tut.fl;
+  if(seg===0){stick.on=true;stick.ox=78;stick.oy=H-112;stick.x=Math.sin(l*2.4)*.9;stick.y=Math.cos(l*1.6)*.35;}
+  else if(seg===1){if(!sw)sw={id:-1,x:W/2,y:H/3,fired:false,t:T,top:true};}
+  else if(seg===2){if(l>.3&&!F.p){F.p=1;btn.id=-1;press();}if(l>1.2&&!F.r){F.r=1;btn.id=null;release();}}
+  else{if(l>.1&&!F.p){F.p=1;btn.id=-1;press();}if(l>.5&&!F.r){F.r=1;btn.id=null;release();}if(F.r&&!F.s&&P.air&&l>.55){F.s=1;sw={id:-2,x:W/2,y:H/2,fired:true,t:T,top:true};swipe(0,-40);}if(l>1.35&&F.s&&!F.j){F.j=1;btn.id=-1;press();}if(l>1.75&&F.j&&!F.k){F.k=1;btn.id=null;release();}if(F.k&&!F.s2&&P.air&&l>1.8){F.s2=1;swipe(0,40);}}
+}
 $('howBtn').onclick=tutStart;$('tutSkip').onclick=tutEnd;$('tutDone').onclick=tutEnd;
 function tick(dt){T+=dt;slow=Math.max(0,slow-dt);acc+=dt*(slow>0?.35:1);while(acc>=1/120){acc-=1/120;step(1/120);if(goose)gooseStep(1/120);}
   hairStep(dt);for(const t of texts)t.t+=dt;texts=texts.filter(t=>t.t<t.l);for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vz-=700*dt;p.z=Math.max(0,p.z+p.vz*dt);}parts=parts.filter(p=>p.t<p.l);
