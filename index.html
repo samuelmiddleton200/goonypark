@@ -55,9 +55,9 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 <script>
 'use strict';
 /* ====== TWEAK THESE ====== */
-const PLAYER=1.17; // skater size
-const ZOOM=1; // camera: bigger = closer
-const CFG={cruise:195,wheelStep:12.2,accel:450,turn:5.2,gravity:900,ollieMin:300,ollieMax:410,goosePots:3};
+const PLAYER=1.7; // skater size
+const ZOOM=.5; // camera: bigger = closer
+const CFG={cruise:250,wheelStep:15.4,accel:600,turn:5.2,gravity:900,ollieMin:300,ollieMax:410,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
  kick:{n:'Kickflip',t:.40,pay:10,sw:'f',air:1},shove:{n:'Shove-it',t:.36,pay:10,sw:'b',air:1},spin:{n:'360',t:.56,pay:20,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:15,sw:'h',air:2},
  front:{n:'Front flip',t:.60,pay:40,sw:'ff',air:3},back:{n:'Backflip',t:.60,pay:40,sw:'bb',air:3},spin2:{n:'720',t:.95,pay:60,sw:'ss',air:4},christ:{n:'Christ air',t:.85,pay:80,sw:'fb',air:4}};
@@ -66,27 +66,25 @@ const UPS={wheels:{n:'Wheels',d:'Ride faster, launch higher'},board:{n:'Board',d
 const MAXLV=6,maxLv=k=>k==='wheels'?8:MAXLV,TRUCK=25000,upCost=l=>Math.round(60*Math.pow(1.95,l)/5)*5;
 /* ====== THE PARK (world units = picture pixels at 2048 x 3072; the picture itself is 4096 x 6144) ====== */
 const WW=2048,WH=3072,F=WW/832,f=v=>v*F; // numbers below marked 'p' are read off the 832-wide picture
-const POOLS=[[[558, 286], [447, 286], [437, 305], [380, 347], [357, 402], [332, 433], [234, 467], [201, 486], [172, 519], [153, 561], [157, 621], [193, 673], [226, 698], [301, 721], [324, 741], [371, 821], [408, 844], [458, 858], [508, 860], [549, 853], [584, 837], [631, 793], [650, 741], [628, 678], [606, 667], [603, 652], [580, 629], [571, 604], [571, 569], [597, 525], [650, 498], [679, 463], [697, 421], [696, 392], [682, 356], [649, 321], [613, 301]],[[1844, 303], [1767, 281], [1703, 285], [1658, 303], [1610, 336], [1525, 332], [1487, 340], [1440, 379], [1430, 409], [1440, 467], [1476, 498], [1520, 514], [1554, 560], [1552, 604], [1510, 668], [1502, 710], [1516, 758], [1559, 805], [1622, 832], [1681, 838], [1726, 833], [1809, 804], [1852, 769], [1867, 747], [1879, 710], [1876, 663], [1825, 601], [1807, 560], [1811, 516], [1843, 475], [1879, 449], [1897, 406], [1891, 363], [1876, 335]]].map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return{p,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};});
+const POOLS=[[[136,434],[154,476],[197,508],[293,521],[359,573],[437,583],[475,573],[516,545],[555,464],[577,452],[638,443],[671,424],[692,394],[696,355],[666,305],[610,281],[552,283],[480,324],[437,327],[358,284],[293,280],[234,300],[183,340],[146,383]],[[1312,989],[1321,1045],[1353,1076],[1424,1110],[1448,1187],[1483,1214],[1528,1227],[1589,1224],[1626,1208],[1685,1152],[1779,1121],[1816,1071],[1811,1022],[1770,979],[1714,960],[1629,961],[1556,913],[1499,897],[1435,899],[1379,916],[1334,948]],[[266,1602],[219,1622],[188,1659],[186,1706],[231,1760],[234,1785],[172,1841],[159,1876],[162,1911],[178,1909],[222,1955],[341,1974],[385,1954],[407,1932],[431,1846],[512,1836],[549,1821],[576,1793],[591,1793],[597,1745],[579,1715],[540,1688],[508,1678],[431,1677],[358,1610],[315,1599]],[[1832,2611],[1800,2578],[1760,2563],[1660,2564],[1480,2668],[1461,2694],[1459,2728],[1482,2764],[1527,2789],[1573,2798],[1639,2790],[1815,2686],[1836,2655]]].map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return{p,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};});
 const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
 const segD=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t);};
 const K=.92; // how tall things look: screen y = ground y - height * K
 const poolAt=(x,y)=>POOLS.find(q=>x>q.b[0]&&x<q.b[2]&&y>q.b[1]&&y<q.b[3]&&inPoly(q.p,x,y));
 const inPool=(x,y)=>!!poolAt(x,y);
 // half pipes: [left,top,right,bottom (p, ground footprint), height, deck width, curve width]
-const PIPES=[[325,154,537,282,80,34,55],[79,1091,250,1148,72,30,40]].map(([x0,y0,x1,y1,h,dk,w])=>({x0:f(x0),y0:f(y0),x1:f(x1),y1:f(y1),h,l:f(x0+dk),r:f(x1-dk),w:f(w)}));
+const PIPES=[[600,80,798,186,80,28,50],[53,380,185,456,60,24,40]].map(([x0,y0,x1,y1,h,dk,w])=>({x0:f(x0),y0:f(y0),x1:f(x1),y1:f(y1),h,l:f(x0+dk),r:f(x1-dk),w:f(w)}));
 const inR=(q,x,y)=>x>q.x0&&x<q.x1&&y>q.y0&&y<q.y1;
 const pipeAt=(x,y)=>PIPES.find(q=>inR(q,x,y));
 const inPipe=(x,y)=>!!pipeAt(x,y);
 // ramps: rises toward dir (W,E,N,S); deck = flat top at the lip end; curve = quarter pipe, else straight wedge
 const RAMPS=[
- {b:[56,672,152,768],dir:'W',h:100,deck:26,curve:1,spot:'quarter'},
- {b:[696,693,778,759],dir:'E',h:70,deck:25,curve:0,spot:'bank'},
- {b:[321,1103,379,1140],dir:'E',h:55,deck:20,curve:0,spot:'bank'},
- {b:[600,480,644,518],dir:'E',h:40,deck:0,curve:1,spot:'kicker'},
- {b:[673,480,709,518],dir:'W',h:40,deck:0,curve:1,spot:'kicker'},
- {b:[572,812,632,849],dir:'W',h:45,deck:22,curve:1,spot:'kicker'},
- {b:[704,812,765,849],dir:'E',h:45,deck:22,curve:1,spot:'kicker'},
- {b:[644,971,771,1092],rad:[644,1085,109],h:95,spot:'corner'}
+ {b:[50,1018,180,1135],dir:'W',h:90,deck:45,curve:1,spot:'quarter'},
+ {b:[662,497,782,612],dir:'E',h:70,deck:24,curve:1,spot:'bank'},
+ {b:[502,915,620,1032],dir:'E',h:80,deck:25,curve:1,spot:'corner'},
+ {b:[262,1033,350,1084],dir:'N',h:38,deck:0,curve:0,spot:'kicker'},
+ {b:[418,1088,488,1132],dir:'E',h:32,deck:0,curve:1,spot:'kicker'},
+ {b:[549,767,604,800],dir:'W',h:30,deck:0,curve:1,spot:'kicker'}
 ].map(q=>({...q,x0:f(q.b[0]),y0:f(q.b[1]),x1:f(q.b[2]),y1:f(q.b[3]),deck:f(q.deck||0),rad:q.rad&&q.rad.map(f)}));
 const rampAt=(x,y)=>RAMPS.find(q=>inR(q,x,y));
 const rampH=(q,x,y)=>{if(q.rad){const r=Math.hypot(x-q.rad[0],y-q.rad[1]),R=q.rad[2];return r<R*.5?0:r<R?q.h*Math.pow((r-R*.5)/(R*.5),2):q.h;}
@@ -94,16 +92,17 @@ const rampH=(q,x,y)=>{if(q.rad){const r=Math.hypot(x-q.rad[0],y-q.rad[1]),R=q.ra
   const Lr=L-q.deck;if(s>=Lr)return q.h;const t=Math.max(0,s/Lr);return q.curve?q.h*t*t:q.h*t;};
 const inQuarter=(x,y)=>!!rampAt(x,y);
 // the funbox in the middle: flat top, side ramps, one ramp down the front
-const BOX={x0:f(315),x1:f(523),y0:f(658),y1:f(752),tx0:f(347),tx1:f(491),ty1:f(722),z:65,sx0:f(376),sx1:f(462)};
-const inBox=(x,y)=>x>BOX.x0&&x<BOX.x1&&y>BOX.y0&&y<BOX.y1&&(y<BOX.ty1||(x>BOX.sx0&&x<BOX.sx1));
-const boxH=(x,y)=>{if(y>=BOX.ty1)return BOX.z*(BOX.y1-y)/(BOX.y1-BOX.ty1);if(x<BOX.tx0)return BOX.z*(x-BOX.x0)/(BOX.tx0-BOX.x0);if(x>BOX.tx1)return BOX.z*(BOX.x1-x)/(BOX.x1-BOX.tx1);return BOX.z;};
+const BOXES=[{k:'d',cx:443,cy:296,hw:77,hh:45,z:55,ut:.3},{k:'o',cx:425,cy:672,hw:65,hh:40,z:52,ut:.55},{k:'d',cx:426,cy:824,hw:66,hh:38,z:50,ut:.3}].map(b=>({...b,cx:f(b.cx),cy:f(b.cy),hw:f(b.hw),hh:f(b.hh)}));
+const boxU=(b,x,y)=>{const u=Math.abs(x-b.cx)/b.hw,v=Math.abs(y-b.cy)/b.hh;return b.k==='d'?u+v:b.k==='o'?Math.max(u,v,(u+v)/1.45):Math.max(u,v);};
+const boxAt=(x,y)=>BOXES.find(b=>boxU(b,x,y)<1);
+const inBox=(x,y)=>!!boxAt(x,y);
+const boxH=(x,y)=>{const b=boxAt(x,y);return b?b.z*Math.min(1,(1-boxU(b,x,y))/(1-b.ut)):0;};
 const inWave=()=>false,inCouch=()=>false;
-const SPOT={x:f(399),y:f(1010)}; // where you bank your money
+const SPOT={x:f(415),y:f(985)}; // where you bank your money
 // ledges and blocks: [left,right,front-top,front-bottom (p, ground footprint), height]
-const LEDGES=[[103,268,495,518,43,'ledge'],[566,739,600,621,38,'step'],[607,739,583,600,68,'step'],[582,738,920,936,37,'hubba'],[476,622,1094,1114,37,'hubba'],
- [341,365,443,536,64,'hubba'],[487,509,443,536,64,'hubba'],[336,360,863,951,64,'hubba'],[484,507,863,951,64,'hubba']].map(([x0,x1,y0,y1,z,sp])=>({x0:f(x0),x1:f(x1),y0:f(y0),y1:f(y1),z,sp}));
-const SOLIDS=LEDGES.map(l=>{const w=l.x1-l.x0,d=l.y1-l.y0,hw=Math.min(w,d)/2;return w>=d?[l.x0+hw,(l.y0+l.y1)/2,l.x1-hw,(l.y0+l.y1)/2,hw,l.z]:[(l.x0+l.x1)/2,l.y0+hw,(l.x0+l.x1)/2,l.y1-hw,hw,l.z];});
-const STAIRS=[[365,440,487,525],[360,853,484,942]].map(a=>({x0:f(a[0]),y0:f(a[1]),x1:f(a[2]),y1:f(a[3])}));
+const LEDGES=[[497,190,548,218,9,35,"hubba"],[300,218,362,203,10,40,"step"],[556,538,596,560,7,30,"ledge"],[558,607,608,640,9,36,"hubba"],[630,712,685,680,9,36,"step"],[776,662,776,708,11,40,"ledge"],[54,840,54,888,11,40,"hubba"],[262,1152,342,1152,7,28,"ledge"],[172,297,205,350,11,40,"hubba"],[243,252,290,308,11,40,"hubba"],[625,270,668,240,11,40,"hubba"],[700,325,745,288,11,40,"hubba"],[372,452,372,528,9,40,"hubba"],[474,452,474,528,9,40,"hubba"],[138,545,175,598,11,40,"hubba"],[208,500,252,552,11,40,"hubba"],[633,855,670,822,11,40,"hubba"],[712,905,752,868,11,40,"hubba"],[132,935,168,982,11,40,"hubba"],[205,885,247,936,11,40,"hubba"],[745,298,795,304,8,30,"ledge"],[40,303,160,311,8,30,"ledge"],[40,568,130,570,8,30,"ledge"],[750,862,805,893,8,30,"ledge"],[40,955,122,959,8,30,"ledge"]].map(([ax,ay,bx,by,r,z,sp])=>({a:[f(ax),f(ay)],b:[f(bx),f(by)],r:f(r),z,sp}));
+const SOLIDS=LEDGES.map(l=>[l.a[0],l.a[1],l.b[0],l.b[1],l.r,l.z]);
+const STAIRS=[[194,266,275,336],[640,254,712,322],[381,445,465,530],[150,515,236,582],[648,828,724,899],[150,899,226,969]].map(a=>({x0:f(a[0]),y0:f(a[1]),x1:f(a[2]),y1:f(a[3])}));
 const lerpT=(t,x)=>{for(let i=1;i<t.length;i++)if(x<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}return t[t.length-1][1];};
 function ground(x,y){ // surface height at a spot on the ground
   const pl=poolAt(x,y);if(pl){let d=1e9;const P2=pl.p;for(let i=0,j=P2.length-1;i<P2.length;j=i++)d=Math.min(d,segD(x,y,P2[i],P2[j]));const e=Math.min(1,d/85);return -90*(1-(1-e)*(1-e));}
@@ -121,11 +120,11 @@ const sc=(x,y,z)=>[x,y+z*K,z]; // a point read off the picture, plus its height
 const PR=(x,y,z)=>sc(f(x),f(y),z);
 const RAILS=[],legs=[];
 const addRail=(pts,z,spot,n,solid)=>{const base=RAILS.length;for(let i=1;i<pts.length;i++){const r={spot,n,a:PR(pts[i-1][0],pts[i-1][1],z),b:PR(pts[i][0],pts[i][1],z)};RAILS.push(r);if(i>1){RAILS[RAILS.length-2].next=r;r.prev=RAILS[RAILS.length-2];}if(solid)legs.push([r.a[0],r.a[1],r.b[0],r.b[1],8,Math.min(z,26)]);}};
-addRail([[425,424],[425,538]],40,'rail','Handrail');addRail([[422,842],[422,956]],40,'rail','Handrail');
-addRail([[557,365],[591,388],[638,403],[693,409]],32,'curve','Curved rail',1);addRail([[110,890],[144,855],[176,835],[215,821],[259,811]],30,'curve','Curved rail',1);
-addRail([[171,633],[289,580]],30,'slant','Slant rail',1);addRail([[107,986],[215,986],[259,1006],[325,1006]],22,'kink','Kink rail',1);addRail([[472,999],[588,999]],22,'bar','Flat bar',1);
-addRail([[350,697],[491,697]],65,'box','Box grind');addRail([[350,633],[491,633]],65,'box','Box grind');
-for(const l of LEDGES){const w=l.x1-l.x0,d=l.y1-l.y0,hw=Math.min(w,d)/2,r=w>=d?{a:[l.x0+hw,(l.y0+l.y1)/2,l.z],b:[l.x1-hw,(l.y0+l.y1)/2,l.z]}:{a:[(l.x0+l.x1)/2,l.y0+hw,l.z],b:[(l.x0+l.x1)/2,l.y1-hw,l.z]};RAILS.push({spot:l.sp,n:l.sp==='step'?'Step ledge':l.sp==='ledge'?'Ledge':'Hubba ledge',...r});}
+addRail([[423,445],[423,535]],40,'rail','Handrail');addRail([[212,284],[256,336]],40,'rail','Handrail');addRail([[706,254],[662,322]],40,'rail','Handrail');addRail([[173,512],[215,582]],40,'rail','Handrail');addRail([[715,834],[673,896]],40,'rail','Handrail');addRail([[165,899],[209,969]],40,'rail','Handrail');
+addRail([[428,945],[433,925],[452,912],[480,900],[514,880]],26,'curve','Curved rail',1);
+addRail([[253,470],[306,426]],26,'slant','Slant rail',1);addRail([[210,835],[298,765]],26,'slant','Slant rail',1);addRail([[382,133],[520,133]],22,'bar','Flat bar',1);
+addRail([[425,634],[425,682]],62,'box','Box grind');
+for(const l of LEDGES)RAILS.push({spot:l.sp,n:l.sp==='step'?'Step ledge':l.sp==='ledge'?'Ledge':'Hubba ledge',a:[l.a[0],l.a[1]+l.z*K,l.z],b:[l.b[0],l.b[1]+l.z*K,l.z]});
 SOLIDS.push(...legs);
 const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 const OCC=[]; // things you can ride behind. y: how far back you must be
@@ -134,12 +133,12 @@ const OCC=[]; // things you can ride behind. y: how far back you must be
    OCC.push({t:e=>e.z<-3&&poolAt(e.x,e.y)===q,dim:.22,p:lo.concat([[q.b[2],q.b[3]+170],[q.b[0],q.b[3]+170]])});}
  for(const q of PIPES)o(q.x0,q.y0-q.h*K-20,q.x1,q.y1,q.y0,q.h);
  for(const q of RAMPS)o(q.x0,q.y0-q.h*K,q.x1,q.y1,q.y0,q.h);
- for(const l of LEDGES)o(l.x0,l.y0-l.z*K,l.x1,l.y1,l.y0,l.z);
- o(BOX.x0,BOX.y0-BOX.z*K,BOX.x1,BOX.y1,BOX.y0+30,BOX.z);
+ for(const l of LEDGES)o(Math.min(l.a[0],l.b[0])-l.r,Math.min(l.a[1],l.b[1])-l.r-l.z*K,Math.max(l.a[0],l.b[0])+l.r,Math.max(l.a[1],l.b[1])+l.r,Math.min(l.a[1],l.b[1])-l.r,l.z);
+ for(const b of BOXES)o(b.cx-b.hw,b.cy-b.hh-b.z*K,b.cx+b.hw,b.cy+b.hh,b.cy-b.hh+30,b.z);
  for(const s of legs)o(Math.min(s[0],s[2])-10,Math.min(s[1],s[3])-30,Math.max(s[0],s[2])+10,Math.max(s[1],s[3])+8,Math.min(s[1],s[3])-6,s[5]);}
 const BANK={x0:SPOT.x-92,x1:SPOT.x+92,y0:SPOT.y-54,y1:SPOT.y+54};
-const SPOTN={pool:'Pool',pipe:'Half pipe',quarter:'Quarter pipe',corner:'Corner ramp',bank:'Bank ramp',kicker:'Kicker',box:'Funbox',stairs:'Stair gap',rail:'Handrail',curve:'Curved rail',slant:'Slant rail',bar:'Flat bar',kink:'Kink rail',ledge:'Ledge',hubba:'Hubba',step:'Step ledge'},SPOTS=Object.keys(SPOTN);
-const LIM={x0:f(66),x1:f(768),y0:f(102),y1:f(1160)}; // where the fence starts
+const SPOTN={pool:'Pool',pipe:'Half pipe',quarter:'Quarter pipe',corner:'Corner ramp',bank:'Bank ramp',kicker:'Kicker',box:'Funbox',stairs:'Stair gap',rail:'Handrail',curve:'Curved rail',slant:'Slant rail',bar:'Flat bar',ledge:'Ledge',hubba:'Hubba',step:'Step ledge'},SPOTS=Object.keys(SPOTN);
+const LIM={x0:f(40),x1:f(790),y0:f(66),y1:f(1168)}; // where the fence starts
 /* ====== STATE ====== */
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');
 const bgImg=new Image(),bg=document.createElement('canvas');bg.width=4096;bg.height=6144;bgImg.onload=()=>{const c=bg.getContext('2d');c.drawImage(bgImg,0,0,4096,6144);};bgImg.src='map.jpg';
@@ -148,9 +147,9 @@ try{const s=JSON.parse(localStorage.getItem('goony1'));if(s&&s.up)save=s;}catch(
 const store=()=>{try{localStorage.setItem('goony1',JSON.stringify(save));}catch(e){}};
 let W=0,H=0,S=1,D=1,running=false,T=0,shake=0,slow=0;
 let sw=null,trails=[];const stick={on:false,id:null,ox:0,oy:0,x:0,y:0},btn={on:false,id:null};
-let P,goose=null,texts=[],parts=[],cam={x:1051,y:2700},line;
+let P,goose=null,texts=[],parts=[],cam={x:f(410),y:f(1100)},line;
 function newLine(){line={pot:0,spots:[],mult:1,rep:{},laps:0};drawPot();}
-function spawn(){P={x:f(427),y:f(1140),z:0,vx:0,vy:-190,vz:0,air:false,airT:0,head:-Math.PI/2,crouch:0,charge:0,trick:null,done:[],grind:null,grindD:0,grindCd:0,from:null,y0:0,lock:0,push:0,bail:null,squash:0,bankCd:0};goose=null;newLine();}
+function spawn(){P={x:f(410),y:f(1155),z:0,vx:0,vy:-190,vz:0,air:false,airT:0,head:-Math.PI/2,crouch:0,charge:0,trick:null,done:[],grind:null,grindD:0,grindCd:0,from:null,y0:0,lock:0,push:0,bail:null,squash:0,bankCd:0};goose=null;newLine();}
 function size(){W=innerWidth;H=innerHeight;D=Math.min(2.5,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;S=Math.max(W/512,H/768)*ZOOM;}
 addEventListener('resize',size);size();
 /* ====== SOUND ====== */
@@ -248,7 +247,7 @@ function step(dt){
   }
   move(dt);
   if(!P.air&&!P.bail&&inCouch(P.x,P.y)){P.z=ground(P.x,P.y);P.vz=470+25*save.up.board;takeoff('couch');snd.boing();puff(P.x,P.y,P.z,8,'#f0cf7a');P.squash=.6;}
-  sp=Math.hypot(P.vx,P.vy);const cap=760;if(sp>cap){P.vx*=cap/sp;P.vy*=cap/sp;}
+  sp=Math.hypot(P.vx,P.vy);const cap=1000;if(sp>cap){P.vx*=cap/sp;P.vy*=cap/sp;}
   if(sp>25&&!(P.air&&P.vert))P.head=Math.atan2(P.vy,P.vx);
   if(P.air&&P.grindCd<=0&&P.vz<140)tryGrind();
   if(!P.air&&P.y>BANK.y0-6&&P.y<BANK.y1&&P.x>BANK.x0&&P.x<BANK.x1&&P.bankCd<=0){P.bankCd=.5;bank();}
@@ -305,7 +304,7 @@ function grindStep(dt){const q=P.grind;q.d+=q.dir*q.v*dt;P.grindD+=q.v*dt;const 
   if(q.d<0||q.d>q.L){endGrind();P.vz=110;takeoff(r.spot);}}
 function endGrind(){const q=P.grind;P.grind=null;earn(8+P.grindD*.13,q.r.n,q.r.spot);P.x+=q.ux*q.dir*6;P.y+=q.uy*q.dir*6;P.lock=.1;}
 /* ====== GOOSE ====== */
-function spawnGoose(){const c=[[110,1120],[750,1120],[700,800],[430,360],[130,860]].map(q=>[f(q[0]),f(q[1])]).sort((a,b)=>Math.hypot(b[0]-P.x,b[1]-P.y)-Math.hypot(a[0]-P.x,a[1]-P.y))[0];
+function spawnGoose(){const c=[[330,385],[430,595],[740,1150],[160,1155],[480,600]].map(q=>[f(q[0]),f(q[1])]).sort((a,b)=>Math.hypot(b[0]-P.x,b[1]-P.y)-Math.hypot(a[0]-P.x,a[1]-P.y))[0];
   goose={x:c[0],y:c[1],z:0,t:0,head:0,honk:0,leave:false,hop:false,cd:0,stun:0};snd.honk();say('The goose is mad',P.x,P.y-P.z-165,'#fff',30,1.8);}
 function gooseStep(dt){const o=goose;o.t+=dt;o.honk-=dt;o.cd-=dt;o.stun-=dt;let dx=P.x+P.vx*.15-o.x,dy=P.y+P.vy*.15-o.y,d=Math.hypot(dx,dy)||1;
   if(o.leave||P.bail){dx=o.x-P.x;dy=o.y-P.y;d=Math.hypot(dx,dy)||1;if(o.leave&&o.t>0){o.gone=(o.gone||0)+dt;if(o.gone>2.2){goose=null;return;}}if(P.bail){o.head=Math.atan2(P.y-o.y,P.x-o.x);if(o.honk<0){snd.honk();o.honk=.9;}return;}}
