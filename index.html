@@ -106,7 +106,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 <div class="sheet" id="maps"><div class="card"><h2>Maps</h2><div id="maplist"></div><button class="go blk" id="mback" style="font-size:27px;margin-top:12px">Back</button></div></div>
 <div class="sheet" id="ward"><div class="card"><h2>Shop</h2><canvas id="look"></canvas><p class="how" id="cash2"></p><div class="tabs" id="tabs"></div><div id="wlist"></div><button class="go blk" id="wback" style="font-size:27px;margin-top:12px">Back</button></div></div>
 <div class="sheet" id="shop"><div class="card"><h2>Upgrades</h2><div id="items"></div><button class="go" id="close">Back to the park</button><button class="go alt" data-tricks>Tricks</button></div></div>
-<div id="tut"><div id="tutHL"></div><div id="tutMsg"><b id="tutT"></b><small id="tutS"></small><div class="tb"><button id="tutSkip">Skip</button><button class="go2" id="tutNext" style="display:none">Try it</button><button class="go2" id="tutDone" style="display:none">Finish</button></div></div></div>
+<div id="tut"><div id="tutHL"></div><div id="tutMsg"><b id="tutT"></b><small id="tutS"></small><div class="tb"><button id="tutSkip">Skip</button><button class="go2" id="tutNext" style="display:none">Next</button><button class="go2" id="tutDone" style="display:none">Finish</button></div></div></div>
 <script>
 'use strict';
 /* ====== TWEAK THESE ====== */
@@ -663,20 +663,21 @@ function edge(x,y,c,s){const t=150,b=H-185;if(x>0&&x<W&&y>60&&y<H)return;const e
   g.save();g.translate(ex,ey);g.save();g.rotate(a);g.fillStyle=c;g.strokeStyle='#2b1a2e';g.lineWidth=4;g.beginPath();g.moveTo(24,0);g.lineTo(6,-12);g.lineTo(6,12);g.closePath();g.stroke();g.fill();g.restore();g.font='15px Marker';g.lineWidth=4;g.strokeStyle='#2b1a2e';g.strokeText(s,0,28);g.fillStyle=c;g.fillText(s,0,28);g.restore();}
 let last=0,acc=0;
 /* ====== HOW TO PLAY: a guided run that pauses until you do each thing ====== */
-const TUTX={ // each step: what it says (10 words max), which part of the screen it lights up, and whether it pauses the game (pause steps get a Try it button after 5 seconds)
- stick:{t:'Use the joystick',s:q=>'Drag it around for 2 seconds: '+Math.min(2,q.use).toFixed(1)+'/2',hl:'stick'},
+const TUTX={ // *Intro steps pause the game, light up the area and wait for Next (the button unlocks after 5 seconds). The task steps after them are clean: no dimming, no highlight. 10 words max each.
+ stickIntro:{t:'Joystick',s:()=>'Use it to move around.',hl:'stick',pause:1},
+ stick:{t:'Joystick',s:q=>'Drag it around: '+Math.min(2,q.use).toFixed(1)+'/2 seconds',hl:null},
  pushIntro:{t:'Pushing',s:()=>'Hold your finger in the glowing area to push.',hl:'top',pause:1},
- push:{t:'Try it: push!',s:q=>'Hold in the glowing area. Pushes: '+Math.min(3,pushN-q.pb)+'/3',hl:'top'},
+ push:{t:'Push!',s:q=>'Hold your finger up top. Pushes: '+Math.min(3,pushN-q.pb)+'/3',hl:null},
  jumpIntro:{t:'Jumping',s:()=>'Hold JUMP to crouch, let go to jump.',hl:'jump',pause:1},
- jump:{t:'Try it: jump!',s:()=>'Hold JUMP, then let go.',hl:'jump'},
+ jump:{t:'Jump!',s:()=>'Hold JUMP, then let go.',hl:null},
  trickIntro:{t:'Tricks',s:()=>'In the air, swipe up, right, left or down.',hl:'top',pause:1},
- trick:{t:'Try 3 tricks!',s:q=>'Swipe in the air. Tricks: '+Math.min(3,trickN-q.tb)+'/3',hl:'top'},
+ trick:{t:'Tricks!',s:q=>'Swipe in the air. Tricks: '+Math.min(3,trickN-q.tb)+'/3',hl:null},
  done:{t:'You got it!',s:()=>'Check the Tricks menu for more.',hl:null}};
 function tutRect(k){if(k==='stick')return[8,H*.75+6,W*.48-14,H/4-14];if(k==='top')return[4,4,W-8,H*.75-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
-function tutShow(){const t=TUTX[tut.step],wait=t.pause&&tut.t<5;$('tutT').textContent=t.t;$('tutS').textContent=t.s(tut);$('tutDone').style.display=tut.step==='done'?'':'none';$('tutNext').style.display=t.pause?'':'none';$('tutNext').disabled=!!wait;$('tutNext').textContent=wait?'Try it in '+Math.ceil(5-tut.t):'Try it';
+function tutShow(){const t=TUTX[tut.step],wait=t.pause&&tut.t<5;$('tutT').textContent=t.t;$('tutS').textContent=t.s(tut);$('tutDone').style.display=tut.step==='done'?'':'none';$('tutNext').style.display=t.pause?'':'none';$('tutNext').disabled=!!wait;$('tutNext').textContent=wait?'Next in '+Math.ceil(5-tut.t):'Next';
   const r=tutRect(t.hl),h=$('tutHL');if(r){h.style.left=r[0]+'px';h.style.top=r[1]+'px';h.style.width=r[2]+'px';h.style.height=r[3]+'px';h.style.borderRadius=t.hl==='jump'?'60px':'20px';h.classList.add('on');}else h.classList.remove('on');}
 function tutStart(){audio();$('start').classList.remove('on');spawn();running=true;frozen=false;document.body.classList.add('tuting');$('tut').classList.add('on');
-  tut={step:'stick',use:0,t:0,key:'',pb:pushN,jb:jumpN,tb:trickN};tutShow();}
+  tut={step:'stickIntro',use:0,t:0,key:'',pb:pushN,jb:jumpN,tb:trickN};tutGo('stickIntro');}
 function tutEnd(){tut=null;frozen=false;$('tut').classList.remove('on');document.body.classList.remove('tuting');running=false;quiet();$('start').classList.add('on');}
 function tutGo(k){tut.step=k;tut.t=0;tut.pb=pushN;tut.jb=jumpN;tut.tb=trickN;frozen=!!TUTX[k].pause;tutShow();}
 function tutUpdate(dt){const sl=Math.hypot(stick.x,stick.y);tut.t+=dt;
@@ -686,7 +687,7 @@ function tutUpdate(dt){const sl=Math.hypot(stick.x,stick.y);tut.t+=dt;
    case'jump':if(jumpN>tut.jb)tutGo('trickIntro');break;
    case'trick':if(trickN-tut.tb>=3)tutGo('done');break;}
   const key=tut.step+'|'+Math.floor(tut.use*10)+'|'+(pushN-tut.pb)+'|'+(trickN-tut.tb)+'|'+(TUTX[tut.step].pause?Math.ceil(Math.max(0,5-tut.t)):0);if(key!==tut.key){tut.key=key;tutShow();}}
-$('tutNext').onclick=()=>{if(!tut)return;const n={pushIntro:'push',jumpIntro:'jump',trickIntro:'trick'}[tut.step];if(n)tutGo(n);};
+$('tutNext').onclick=()=>{if(!tut)return;const n={stickIntro:'stick',pushIntro:'push',jumpIntro:'jump',trickIntro:'trick'}[tut.step];if(n)tutGo(n);};
 $('howBtn').onclick=tutStart;$('tutSkip').onclick=tutEnd;$('tutDone').onclick=tutEnd;
 function tick(dt){T+=dt;slow=Math.max(0,slow-dt);acc+=dt*(slow>0?.35:1);while(acc>=1/120){acc-=1/120;step(1/120);if(goose)gooseStep(1/120);}
   hairStep(dt);for(const t of texts)t.t+=dt;texts=texts.filter(t=>t.t<t.l);for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vz-=700*dt;p.z=Math.max(0,p.z+p.vz*dt);}parts=parts.filter(p=>p.t<p.l);
