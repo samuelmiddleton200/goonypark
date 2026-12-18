@@ -139,13 +139,11 @@ const MAPS=[
  rails:[[[[375,119],[500,119]],20,'bar','Flat bar',1],[[[262,269],[353,216]],20,'slant','Slant rail',1],[[[453,252],[453,346]],36,'rail','Handrail'],[[[661,654],[661,691],[657,701],[640,713],[612,731]],22,'curve','Kink rail',1],[[[176,636],[176,700]],24,'bar','Flat bar',1],
   [[[215,887],[294,837]],20,'slant','Slant rail',1],[[[509,992],[597,927]],20,'slant','Slant rail',1],[[[88,916],[159,943]],36,'rail','Handrail'],[[[700,931],[768,913]],36,'rail','Handrail']],
  spot:[415,770],lim:[40,790,66,1168],spawn:[380,1160],goose:[[330,1162],[700,1162],[430,775],[420,500],[720,440]],vq:[0]},
-{name:'Rainy neon street',img:'map3.jpg',pools:[],pipes:[],
- ramps:[{b:[374,218,458,332],dir:'N',h:35,deck:0,curve:0,spot:'bank'},{b:[363,418,462,545],dir:'N',h:50,deck:0,curve:0,spot:'bank'},{b:[362,628,470,768],dir:'N',h:65,deck:0,curve:0,spot:'kicker'},{b:[352,853,480,1030],dir:'N',h:85,deck:0,curve:0,spot:'kicker'}],
- boxes:[],stairs:[[174,215,273,328],[170,420,273,538],[167,640,271,758],[162,861,271,983],[560,215,658,328],[560,420,660,538],[560,640,664,758],[560,861,668,983]],
- ledges:[[161,217,161,322,10,38,"ledge"],[285,217,285,322,10,38,"ledge"],[158,422,158,532,10,38,"ledge"],[285,422,285,532,10,38,"ledge"],[154,642,154,752,10,38,"ledge"],[283,642,283,752,10,38,"ledge"],[148,863,148,977,10,38,"ledge"],[284,863,284,977,10,38,"ledge"],[548,217,548,322,10,38,"ledge"],[671,217,671,322,10,38,"ledge"],[548,422,548,532,10,38,"ledge"],[674,422,674,532,10,38,"ledge"],[548,642,548,752,10,38,"ledge"],[678,642,678,752,10,38,"ledge"],[548,863,548,977,10,38,"ledge"],[682,863,682,977,10,38,"ledge"]],
- fixed:[[112,125,160,125,8,40],[716,126,716.3,126,12,46]],
- rails:[[[[224,215],[224,320]],36,'rail','Handrail'],[[[222,420],[222,530]],36,'rail','Handrail'],[[[219,640],[219,750]],36,'rail','Handrail'],[[[216,861],[216,975]],36,'rail','Handrail'],[[[609,215],[609,320]],36,'rail','Handrail'],[[[610,420],[610,530]],36,'rail','Handrail'],[[[612,640],[612,750]],36,'rail','Handrail'],[[[614,861],[614,975]],36,'rail','Handrail'],[[[300,213],[362,213]],22,'bar','Flat bar',1],[[[470,213],[535,213]],22,'bar','Flat bar',1],[[[300,418],[362,418]],22,'bar','Flat bar',1],[[[470,418],[535,418]],22,'bar','Flat bar',1],[[[300,634],[360,634]],22,'bar','Flat bar',1],[[[300,857],[355,857]],22,'bar','Flat bar',1],[[[478,857],[532,857]],22,'bar','Flat bar',1],[[[475,634],[535,634]],22,'bar','Flat bar',1]],
- spot:[415,592],lim:[78,758,128,1172],spawn:[415,1140],goose:[[250,1130],[600,1120],[415,592],[200,590],[620,590]],vq:[],tilt:[337,963,60]}];
+{name:'Rainy neon street',img:'map3.jpg',pools:[],pipes:[],ramps:[{b:[377,261,456,365],dir:'S',h:45,deck:0,curve:0,spot:'kicker'},{b:[365,409,468,583],dir:'S',h:82,deck:0,curve:0,spot:'kicker'},{b:[352,608,478,848],dir:'S',h:120,deck:0,curve:0,spot:'kicker'}],boxes:[],stairs:[[205,213,303,336],[530,213,626,336],[197,426,298,555],[533,426,635,555],[190,640,295,771],[537,640,638,771],[182,866,291,1003],[540,866,646,1003]],
+ ledges:[[192,215,192,330,10,38,"ledge"],[316,215,316,330,10,38,"ledge"],[516,215,516,330,10,38,"ledge"],[640,215,640,330,10,38,"ledge"],[184,428,184,549,10,38,"ledge"],[311,428,311,549,10,38,"ledge"],[520,428,520,549,10,38,"ledge"],[648,428,648,549,10,38,"ledge"],[176,642,176,765,10,38,"ledge"],[308,642,308,765,10,38,"ledge"],[524,642,524,765,10,38,"ledge"],[654,642,654,765,10,38,"ledge"],[168,868,168,997,10,38,"ledge"],[305,868,305,997,10,38,"ledge"],[526,868,526,997,10,38,"ledge"],[662,868,662,997,10,38,"ledge"]],
+ fixed:[],
+ rails:[[[[252,213],[252,328]],36,'rail','Handrail'],[[[578,213],[578,328]],36,'rail','Handrail'],[[[246,426],[246,547]],36,'rail','Handrail'],[[[584,426],[584,547]],36,'rail','Handrail'],[[[242,640],[242,763]],36,'rail','Handrail'],[[[589,640],[589,763]],36,'rail','Handrail'],[[[237,866],[237,995]],36,'rail','Handrail'],[[[594,866],[594,995]],36,'rail','Handrail']],
+ spot:[415,618],lim:[112,712,135,1170],spawn:[415,1120],goose:[[250,1130],[600,1120],[415,618],[220,590],[610,590]],vq:[],tilt:[205,1080,125,328,515]}];
 function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push({id:++n,kind,name,x:f(x),y:f(y)});return n;};
   POOLS=M.pools.map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return{p,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};});
   POOLS.forEach((q,i)=>obj('pool','Bowl '+(i+1),(q.b[0]+q.b[2])/2/F,(q.b[1]+q.b[3])/2/F));
@@ -283,7 +281,7 @@ function step(dt){
     const e=3,df=(a,b)=>{const q=a-b;return Math.abs(q)>19?0:q/(2*e);};
     const gx=df(ground(P.x+e,P.y),ground(P.x-e,P.y)),gy=df(ground(P.x,P.y+e),ground(P.x,P.y-e)),q=CFG.gravity*.62/(1+gx*gx+gy*gy);
     P.vx-=gx*q*dt;P.vy-=gy*q*dt;
-    if(PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1]))P.vy+=PARK.tilt[2]*dt; // the middle of the street plaza runs downhill
+    if(PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4]))))P.vy+=PARK.tilt[2]*dt; // the middle of the street plaza runs downhill
     if(onStairs(P.x,P.y)){P.vx*=1-1.5*dt;P.vy*=1-1.5*dt;if(P.vy<90)P.vy+=700*dt;P.squash=.25+.2*Math.sin(T*60);}
   }else{P.airT+=dt;P.vz-=CFG.gravity*dt;if(P.held&&!btn.on){P.held=false;if(P.airT<.14){P.vz=Math.min(690,P.vz+130);snd.pop();}}if(P.airT>=.14)P.held=false;if(sl>.25&&!P.vert&&!(P.trick&&isFlip(P.trick.k))&&!P.done.some(isFlip)){P.vx+=stick.x*260*dt;P.vy+=stick.y*260*dt;}
     trickStep(dt);
