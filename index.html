@@ -106,7 +106,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 <div class="sheet" id="maps"><div class="card"><h2>Maps</h2><div id="maplist"></div><button class="go blk" id="mback" style="font-size:27px;margin-top:12px">Back</button></div></div>
 <div class="sheet" id="ward"><div class="card"><h2>Shop</h2><canvas id="look"></canvas><p class="how" id="cash2"></p><div class="tabs" id="tabs"></div><div id="wlist"></div><button class="go blk" id="wback" style="font-size:27px;margin-top:12px">Back</button></div></div>
 <div class="sheet" id="shop"><div class="card"><h2>Upgrades</h2><div id="items"></div><button class="go" id="close">Back to the park</button><button class="go alt" data-tricks>Tricks</button></div></div>
-<div id="tut"><div id="tutHL"></div><div id="tutMsg"><b id="tutT"></b><small id="tutS"></small><div class="tb"><button id="tutSkip">Skip</button><button class="go2" id="tutDone" style="display:none">Finish</button></div></div></div>
+<div id="tut"><div id="tutHL"></div><div id="tutMsg"><b id="tutT"></b><small id="tutS"></small><div class="tb"><button id="tutSkip">Skip</button><button class="go2" id="tutNext" style="display:none">Next</button><button class="go2" id="tutDone" style="display:none">Finish</button></div></div></div>
 <script>
 'use strict';
 /* ====== TWEAK THESE ====== */
@@ -276,7 +276,7 @@ const isFlip=k=>k==='back'||k==='front';
 function airLeft(){const h=P.z-ground(P.x,P.y);return(P.vz+Math.sqrt(Math.max(0,P.vz*P.vz+2*CFG.gravity*Math.max(0,h))))/CFG.gravity;}
 const begin=(k,dir,a=0,sgn=1)=>{P.trick={k,dir,a,sgn,off:-a,t:0};snd.whoosh();};
 function swipe(dx,dy){ // swipes mean what the arrows say on the screen, whichever way he is facing
-  if(!P.air||P.bail)return;if(tut&&tut.step==='trick'){if(!(Math.abs(dx)>=Math.abs(dy)&&dx>0))return;tut.step='done';tut.t=0;frozen=false;tutShow();}const dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'),t=P.trick; // right = f, left = b, down = r, up = l
+  if(!P.air||P.bail)return;if(tut&&tut.step==='trick'){if(!(Math.abs(dx)>=Math.abs(dy)&&dx>0))return;tutGo('done');}const dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'),t=P.trick; // right = f, left = b, down = r, up = l
   if(t&&P.lastSw&&T-P.lastSw.t<DOUBLE&&!t.big){const was=P.lastSw.dir,gone=t.t,up=(k)=>{const full=TRICKS[k].t,a=k==='spin2'?t.a*.5:Math.min(.3,gone/full*.8);begin(k,dir,a,t.sgn);P.trick.big=true;P.trick.res=t;P.trick.resK=1-t.a;if(k==='spin2')P.trick.off=0;P.lastSw=null;};
     if(was==='f'&&dir==='f')return up('front');if(was==='b'&&dir==='b')return up('back');if(was===dir&&(dir==='l'||dir==='r'))return up('spin2');if(was==='f'&&dir==='b')return up('christ');}
   if(t){P.q={dir,t:T};return;}
@@ -657,30 +657,34 @@ function edge(x,y,c,s){const t=150,b=H-185;if(x>0&&x<W&&y>60&&y<H)return;const e
   g.save();g.translate(ex,ey);g.save();g.rotate(a);g.fillStyle=c;g.strokeStyle='#2b1a2e';g.lineWidth=4;g.beginPath();g.moveTo(24,0);g.lineTo(6,-12);g.lineTo(6,12);g.closePath();g.stroke();g.fill();g.restore();g.font='15px Marker';g.lineWidth=4;g.strokeStyle='#2b1a2e';g.strokeText(s,0,28);g.fillStyle=c;g.fillText(s,0,28);g.restore();}
 let last=0,acc=0;
 /* ====== HOW TO PLAY: a guided run that pauses until you do each thing ====== */
-const TUTX={ // what each step says and which part of the screen it lights up
- stick:['Use the joystick to move around','Put your left thumb in the glowing area and drag.','stick'],
- push:['Press and hold in this area to push','Do it while he is on the ground. Push 3 times!','top'],
- steer:['Now push the joystick around','He is paused. Drag the joystick to steer him.','stick'],
- free:['Now do both!','Keep holding to push and steer with the joystick. Carve a few turns.',null],
- jump:['Go for a jump!','Tap the JUMP button.','jump'],
- trick:['Swipe right to do a trick!','He is paused in the air. Swipe right anywhere in the glowing area.','top'],
- done:['Nice, that is the basics!','Find more swipes in the Tricks menu. Now go ride.',null]};
-function tutRect(k){const sa=0;if(k==='stick')return[8,H*2/3+6,W*.48-14,H/3-14];if(k==='top')return[4,4,W-8,H*2/3-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
-function tutShow(){const t=TUTX[tut.step];$('tutT').textContent=t[0];$('tutS').textContent=t[1]+(tut.step==='push'?'  ('+Math.min(3,tut.pushes)+'/3)':'');$('tutDone').style.display=tut.step==='done'?'':'none';
-  const r=tutRect(t[2]),h=$('tutHL');if(r){h.style.left=r[0]+'px';h.style.top=r[1]+'px';h.style.width=r[2]+'px';h.style.height=r[3]+'px';h.style.borderRadius=t[2]==='jump'?'60px':'20px';h.classList.add('on');}else h.classList.remove('on');}
+const TUTX={ // what each step says, which part of the screen it lights up, whether it needs a Next button, whether the game is paused
+ stick:{t:'Use the joystick to move around',s:q=>'Put your left thumb in the glowing area and drag it around. Keep going for a few seconds: '+Math.min(4,Math.floor(q.use))+'/4',hl:'stick'},
+ pushinfo:{t:'How pushing works',s:()=>'Press and hold your finger anywhere in the glowing area while he is on the ground. He pushes about once a second and gains a little speed with each push. Let go and he just rolls, slowly losing speed (downhills keep it).',hl:'top',next:1,frz:1},
+ push:{t:'Now you try: hold to push',s:q=>'Hold your finger down in the glowing area and let him push 5 times: '+Math.min(5,q.pushes)+'/5',hl:'top'},
+ steer:{t:'Now push the joystick around',s:()=>'He is paused. Drag the joystick to steer him, then he keeps going.',hl:'stick',frz:1},
+ free:{t:'Now do both!',s:q=>'Hold to push and steer with the joystick. Carve some turns. Pushes: '+Math.min(4,q.pushes-q.base)+'/4, steering: '+Math.min(3,Math.floor(q.steerT))+'/3s',hl:null},
+ ready:{t:'Nice riding! Ready to jump?',s:()=>'The JUMP button always gives you the full jump. Press Next when you are ready to try it.',hl:'jump',next:1,frz:1},
+ jump:{t:'Go for a jump!',s:()=>'Tap the JUMP button.',hl:'jump'},
+ trick:{t:'Swipe right to do a trick!',s:()=>'He is paused in the air. Swipe right anywhere in the glowing area. (Two swipes in a row make bigger tricks, see the Tricks menu.)',hl:'top',frz:1},
+ done:{t:'Nice, that is the basics!',s:()=>'Find more swipes in the Tricks menu. Now go ride.',hl:null}};
+function tutRect(k){if(k==='stick')return[8,H*2/3+6,W*.48-14,H/3-14];if(k==='top')return[4,4,W-8,H*2/3-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
+function tutShow(){const t=TUTX[tut.step];$('tutT').textContent=t.t;$('tutS').textContent=t.s(tut);$('tutDone').style.display=tut.step==='done'?'':'none';$('tutNext').style.display=t.next?'':'none';
+  const r=tutRect(t.hl),h=$('tutHL');if(r){h.style.left=r[0]+'px';h.style.top=r[1]+'px';h.style.width=r[2]+'px';h.style.height=r[3]+'px';h.style.borderRadius=t.hl==='jump'?'60px':'20px';h.classList.add('on');}else h.classList.remove('on');}
 function tutStart(){audio();$('start').classList.remove('on');spawn();running=true;frozen=false;document.body.classList.add('tuting');$('tut').classList.add('on');
-  tut={step:'stick',pushes:0,prevPt:null,hold:0,steerT:0,t:0,base:0};tutShow();}
+  tut={step:'stick',pushes:0,prevPt:null,hold:0,steerT:0,t:0,base:0,use:0,key:''};tutShow();}
 function tutEnd(){tut=null;frozen=false;$('tut').classList.remove('on');document.body.classList.remove('tuting');running=false;quiet();$('start').classList.add('on');}
-function tutGo(k){tut.step=k;tut.hold=0;tut.t=0;tutShow();}
-function tutUpdate(dt){const sl=Math.hypot(stick.x,stick.y),n0=tut.pushes;tut.t+=dt;
-  if(P.pt!=null&&tut.prevPt==null)tut.pushes++;tut.prevPt=P.pt;if(tut.pushes!==n0&&tut.step==='push')tutShow();
+function tutGo(k){tut.step=k;tut.hold=0;tut.t=0;frozen=!!TUTX[k].frz;tutShow();}
+function tutUpdate(dt){const sl=Math.hypot(stick.x,stick.y);tut.t+=dt;
+  if(P.pt!=null&&tut.prevPt==null)tut.pushes++;tut.prevPt=P.pt;
   switch(tut.step){
-   case'stick':tut.hold=stick.on&&sl>.3?tut.hold+dt:0;if(tut.hold>.5)tutGo('push');break;
-   case'push':if(tut.pushes>=3){frozen=true;tutGo('steer');}break;
-   case'steer':tut.hold=sl>.4?tut.hold+dt:0;if(tut.hold>.4){frozen=false;tut.base=tut.pushes;tut.steerT=0;tutGo('free');}break;
-   case'free':if(sl>.3)tut.steerT+=dt;if(tut.pushes-tut.base>=2&&tut.steerT>1.2)tutGo('jump');break;
-   case'jump':if(P.air&&!P.bail){frozen=true;tutGo('trick');}break;
-   case'trick':if(!P.air){frozen=false;tutGo('jump');}break;}}
+   case'stick':if(stick.on&&sl>.3)tut.use+=dt;if(tut.use>=4)tutGo('pushinfo');break;
+   case'push':if(tut.pushes>=5){tutGo('steer');}break;
+   case'steer':tut.hold=sl>.4?tut.hold+dt:0;if(tut.hold>.4){tut.base=tut.pushes;tut.steerT=0;tutGo('free');}break;
+   case'free':if(sl>.3)tut.steerT+=dt;if(tut.pushes-tut.base>=4&&tut.steerT>=3)tutGo('ready');break;
+   case'jump':if(P.air&&!P.bail)tutGo('trick');break;
+   case'trick':if(!P.air)tutGo('jump');break;}
+  const key=tut.step+'|'+Math.floor(tut.use)+'|'+tut.pushes+'|'+Math.floor(tut.steerT);if(key!==tut.key){tut.key=key;tutShow();}}
+$('tutNext').onclick=()=>{if(!tut)return;if(tut.step==='pushinfo')tutGo('push');else if(tut.step==='ready')tutGo('jump');};
 $('howBtn').onclick=tutStart;$('tutSkip').onclick=tutEnd;$('tutDone').onclick=tutEnd;
 function tick(dt){T+=dt;slow=Math.max(0,slow-dt);acc+=dt*(slow>0?.35:1);while(acc>=1/120){acc-=1/120;step(1/120);if(goose)gooseStep(1/120);}
   hairStep(dt);for(const t of texts)t.t+=dt;texts=texts.filter(t=>t.t<t.l);for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vz-=700*dt;p.z=Math.max(0,p.z+p.vz*dt);}parts=parts.filter(p=>p.t<p.l);
