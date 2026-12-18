@@ -116,7 +116,7 @@ const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses
 const WHEELS=[{n:'White wheels',mph:8,c:'#f4f0e6'},{n:'Blue wheels',mph:9.5,c:'#3d8bff'},{n:'Red speed wheels',mph:11,c:'#e23b3b'},{n:'Black wheels',mph:12.5,c:'#26242b'}]; // top speed by wheel set
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
- kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:2,sw:'f',air:1},spin:{n:'360',t:.56,pay:4,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
+ kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:2,sw:'d',air:1},spin:{n:'360',t:.56,pay:4,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
  front:{n:'Front flip',t:.60,pay:10,sw:'ff',air:3},back:{n:'Backflip',t:.60,pay:10,sw:'bb',air:3},spin2:{n:'720',t:.95,pay:12,sw:'ss',air:4},christ:{n:'Christ air',t:.85,pay:15,sw:'fb',air:4}};
 const DOUBLE=.4; // seconds you have to make the second swipe
 const UPS={wheels:{n:'Wheels',d:'Faster top speed'},board:{n:'Board',d:'Bigger jumps'},pads:{n:'Pads',d:'Get away with sloppier landings'},style:{n:'Style',d:'Tricks pay 25% more'}};
@@ -277,7 +277,7 @@ function spotAt(x,y){const r=rampAt(x,y);return inPool(x,y)?'pool':inPipe(x,y)?'
 function takeoff(spot){P.vert=false;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,690);}
 const isFlip=k=>k==='back'||k==='front';
 function airLeft(){const h=P.z-ground(P.x,P.y);return(P.vz+Math.sqrt(Math.max(0,P.vz*P.vz+2*CFG.gravity*Math.max(0,h))))/CFG.gravity;}
-const kindOf=d=>d==='l'?'kick':d==='f'?'shove':'spin'; // swipe up = kickflip, right = shove-it, left or down = 360
+const kindOf=d=>d==='l'?'kick':d==='r'?'shove':'spin'; // swipe up = kickflip, down = shove-it, left or right = 360
 const begin=(k,dir,a=0,sgn=1)=>{P.trick={k,dir,a,sgn,off:-a,t:0};snd.whoosh();};
 function swipe(dx,dy){ // swipes mean what the arrows say on the screen, whichever way he is facing
   if(!P.air||P.bail)return;const dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'),t=P.trick; // right = f, left = b, down = r, up = l
@@ -698,8 +698,8 @@ function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(tut)tutUpdat
 const AIRN=['','Small','Medium','Big','Huge'];let demoK='kick',demoT=0,demoH=null,demoAuto=0,fromSheet='start';
 const arrow=a=>'<svg viewBox="0 0 34 34" aria-hidden="true"><g transform="rotate('+a+' 17 17)"><path d="M4 12.5h13V5l13 12-13 12v-7.500H4z" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600" stroke-linejoin="round"/></g></svg>';
 const HOLD='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="none" stroke="#2b1a2e" stroke-width="2.600" stroke-dasharray="5 4"/><circle cx="17" cy="17" r="6.500" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600"/></svg>';
-const ICON={u:arrow(-90),f:arrow(0),b:arrow(180),ff:arrow(0)+arrow(0),bb:arrow(180)+arrow(180),fb:arrow(0)+arrow(180),s:arrow(180)+'<small>or</small>'+arrow(90),ss:arrow(-90)+arrow(-90),h:arrow(0)+HOLD};
-const SAY={u:'Swipe up',f:'Swipe right',b:'Swipe left',ff:'Right twice',bb:'Left twice',fb:'Right, then left',s:'Left or down',ss:'Up twice (or down twice)',h:'Any swipe, then hold'};
+const ICON={u:arrow(-90),d:arrow(90),f:arrow(0),b:arrow(180),ff:arrow(0)+arrow(0),bb:arrow(180)+arrow(180),fb:arrow(0)+arrow(180),s:arrow(180)+'<small>or</small>'+arrow(0),ss:arrow(-90)+arrow(-90),h:arrow(0)+HOLD};
+const SAY={u:'Swipe up',d:'Swipe down',f:'Swipe right',b:'Swipe left',ff:'Right twice',bb:'Left twice',fb:'Right, then left',s:'Left or right',ss:'Up twice (or down twice)',h:'Any swipe, then hold'};
 function trickList(){$('tlist').innerHTML=Object.keys(TRICKS).map(k=>{const t=TRICKS[k];return'<button class="trk'+(k===demoK?' on':'')+'" data-k="'+k+'"><span class="ar">'+ICON[t.sw]+'</span><span class="nm">'+t.n+' $'+t.pay+(k==='grab'?'+':'')+'<small>'+SAY[t.sw]+'</small></span><span class="airm"><span><div>'+[1,2,3,4].map(i=>'<i class="'+(i<=t.air?'f':'')+'" style="height:'+(i*6)+'px"></i>').join('')+'</div>'+AIRN[t.air]+' air</span></span></button>';}).join('');}
 $('tlist').onclick=e=>{const b=e.target.closest('.trk');if(!b)return;demoK=b.dataset.k;demoT=0;demoAuto=1;document.querySelectorAll('.trk').forEach(q=>q.classList.toggle('on',q===b));};
 document.querySelectorAll('[data-tricks]').forEach(b=>b.onclick=()=>{fromSheet=b.closest('.sheet').id;$(fromSheet).classList.remove('on');trickList();demoT=0;$('tricks').classList.add('on');$('tricks').firstChild.scrollTop=0;});
