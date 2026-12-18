@@ -432,17 +432,17 @@ function pose(){
     const p=Math.min(1,(P.pc||0)/1.0),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},mx=(a,b,t)=>a+(b-a)*t,n0=j.map(q=>q.slice());let fx,fu,L,dip;
     if(p<.38){const t=p/.38,e=1-Math.pow(1-t,3);fx=mx(5,-31,e);fu=8*sm((t-.75)/.25);L=e;dip=e;}
     else{const t=(p-.38)/.62,e=sm(t);fx=mx(-31,8,e);fu=24*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.05)),.8)+mx(8,0,t);L=mx(1,.15,e);dip=mx(1,.2,e);}
-    const sw=Math.sin(p*Math.PI*2-.4);
-    j[0][0]+=3*L;j[0][1]+=2.5*sw;j[0][2]-=8*dip;
-    j[1][0]+=15*L;j[1][1]+=4*sw;j[1][2]-=9*dip-1*L;
-    j[2][0]+=25*L;j[2][1]+=2*sw;j[2][2]-=9*dip-2*L;
-    j[11][0]+=13*L;j[12][0]+=13*L;j[11][2]-=9*dip;j[12][2]-=9*dip;
-    j[3][0]+=7*L;j[3][2]-=3*dip; // front knee folds deeper
-    const swing=(L-.5)*2;
-    j[7][0]+=12*swing+8*L;j[7][1]+=7;j[7][2]-=2*dip;j[8][0]+=22*swing+8*L;j[8][1]+=11;j[8][2]-=4*dip+3*(1-L);
-    j[9][0]-=10*swing-4;j[9][1]-=7;j[9][2]-=2*dip;j[10][0]-=20*swing-6;j[10][1]-=11;j[10][2]-=3*dip-3*(1-L);
-    const hp=j[0],dx=fx-hp[0],dz=fu-hp[2],dl=Math.hypot(dx,dz)||1,d=Math.max(8,Math.min(33.5,dl)),h2=Math.sqrt(Math.max(0,17*17-d*d/4)),ux=dx/dl,uz=dz/dl;
-    j[6]=[fx,13,fu];j[5]=[hp[0]+ux*d/2-uz*h2,8,hp[2]+uz*d/2+ux*h2]; // knee leads the leg through
+    const sw=Math.sin(p*Math.PI*2-.4),hp=j[0],th=.62*L,ct=Math.cos(th),st=Math.sin(th),upper=[1,2,7,8,9,10,11,12];
+    hp[0]+=2*L;hp[2]-=7*dip;hp[1]+=1.5*sw;
+    for(const i of upper){j[i][0]+=2*L;j[i][2]-=7*dip;j[i][1]+=1.5*sw;} // whole upper body drops with the hips...
+    const rot=(i,o,a)=>{const x=j[i][0]-o[0],u=j[i][2]-o[2],c=Math.cos(a),s2=Math.sin(a);j[i][0]=o[0]+x*c+u*s2;j[i][2]=o[2]-x*s2+u*c;}; // turn a joint about a pivot, so bone lengths never change
+    for(const i of upper)rot(i,hp,th); // ...then the torso, head and arms lean forward as one piece about the hip
+    const sw2=(L-.5)*2;rot(7,j[11],.45*sw2);rot(8,j[11],.45*sw2);rot(8,j[7],.5*sw2);rot(9,j[12],-.45*sw2);rot(10,j[12],-.45*sw2);rot(10,j[9],-.5*sw2); // arms swing from the shoulders, elbows bending
+    j[7][1]+=3;j[8][1]+=5;j[9][1]-=3;j[10][1]-=5;
+    const dst=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
+    const leg=(foot,hi,ki,fi,ks)=>{const A=dst(n0[hi],n0[ki]),B=dst(n0[ki],n0[fi]),dx=foot[0]-hp[0],dz=foot[2]-hp[2],dl=Math.hypot(dx,dz)||1,d=Math.max(Math.abs(A-B)+.5,Math.min(dl,A+B-.2)),ux=dx/dl,uz=dz/dl,x=(A*A-B*B+d*d)/(2*d),h2=Math.sqrt(Math.max(0,A*A-x*x));
+      return{foot:[hp[0]+ux*d,foot[1],hp[2]+uz*d],knee:[hp[0]+ux*x-uz*h2,ks,hp[2]+uz*x+ux*h2]};}; // two-bone leg with the real thigh and shin lengths; foot is pulled in if out of reach, knee bends forward
+    const lb=leg([fx,13,fu],0,5,6,8);j[6]=lb.foot;j[5]=lb.knee;const lf=leg(n0[4],0,3,4,8);j[4]=lf.foot;j[3]=lf.knee;
     const b=sm(Math.min(p/.1,(1-p)/.2,1));j.forEach((q,i)=>{for(let c=0;c<3;c++)q[c]=mx(n0[i][c],q[c],b);});
   }
   const cf=Math.cos(fl),sf=Math.sin(fl),a=P.head+sn,ca=Math.cos(a),sa=Math.sin(a),mid=30;
