@@ -304,7 +304,7 @@ function move(dt){
   if(!P.air){const bz=z0+(P.vz-CFG.gravity*dt)*dt;
     if(h<bz-.22||h<z0-12){ // ground dropped away: we are flying
       const pipe=P.vz>110&&VERTS.find(v=>v.f(P.x,P.y)&&(v.d>0?P.x<v.x+7:P.x>v.x-7)&&P.vx*v.d<0);
-      if(pipe){P.vz=Math.max(P.vz*1.12,330+30*save.up.wheels);P.x=pipe.x+pipe.d*2;P.vx=pipe.d*52;P.vy*=.55;P.z=pipe.z;takeoff(pipe.s);P.vert=true;snd.pop();}
+      if(pipe){P.vz=Math.max(P.vz*1.25,400+30*save.up.wheels);P.x=pipe.x+pipe.d*2;P.vx=pipe.d*8;P.vy*=.12;P.z=pipe.z;takeoff(pipe.s);P.vert=true;snd.pop();}
       else{const was=spotAt(P.x-P.vx*.04,P.y-P.vy*.04);if(was==='pool'&&P.vz>130){P.vz=Math.min(560,P.vz*1.1);P.vx*=.6;P.vy*=.6;snd.pop();}
         if(was==='box'&&P.vz>60)P.vz=P.vz*1.9+70;if((was==='bank'||was==='corner')&&P.vz>90)P.vz=Math.min(340,P.vz*1.5);P.z=bz;takeoff(was);}
     }else{P.vz+=((h-z0)/dt-P.vz)*Math.min(1,dt*60);P.z=h;}
@@ -445,7 +445,7 @@ const camo=document.createElement('canvas');camo.width=camo.height=96;{const c=c
 const check=document.createElement('canvas');check.width=check.height=8;{const c=check.getContext('2d');c.fillStyle='#fff8ea';c.fillRect(0,0,8,8);c.fillStyle='#221b28';c.fillRect(0,0,4,4);c.fillRect(4,4,4,4);}
 let camoP,checkP;
 function cloth(h,pat,a,b,sc,far){ // pattern glued to the limb from a to b, then shaded
-  const an=Math.atan2(b[1]-a[1],b[0]-a[0]);g.save();trace(h);g.clip();g.translate(a[0],a[1]);g.rotate(an);g.scale(sc,sc);g.fillStyle=pat;g.fillRect(-90,-60,200,120);g.restore();
+  const an=Math.atan2(b[1]-a[1],b[0]-a[0]);{const ca=Math.cos(an)*sc,sa=Math.sin(an)*sc;pat.setTransform(new DOMMatrix([ca,sa,-sa,ca,a[0],a[1]]));trace(h);g.fillStyle=pat;g.fill();} // pattern fills the limb directly (no clip, no big rect)
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of h){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
   const G=g.createLinearGradient(x0,y0,x1,y1-(y1-y0)*.35);G.addColorStop(0,'rgba(255,232,170,.34)');G.addColorStop(.4,'rgba(255,232,170,0)');G.addColorStop(1,'rgba(38,14,52,.5)');trace(h);g.fillStyle=G;g.fill();if(far){g.fillStyle='rgba(40,16,56,.28)';g.fill();}g.lineWidth=.9;g.strokeStyle='rgba(40,20,44,.65)';g.stroke();}
 /* long hair: strands hang from the head and stream behind him */
@@ -544,23 +544,28 @@ function gooseParts(alpha){const o=goose,ca=Math.cos(o.head),sa=Math.sin(o.head)
 /* ====== DRAW ====== */
 /* actors are drawn small, then blown up with hard edges so they match the pixel art */
 const PX=.75,SZ=340,spr=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=SZ;return c;}),spx=spr.map(c=>c.getContext('2d',{willReadFrequently:true}));let sprN=0;
-function pixels(c,x){const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){if(a[i+3]<120)a[i+3]=0;else{a[i+3]=255;for(let k=0;k<3;k++)a[i+k]=Math.min(255,Math.round(a[i+k]/15)*15);}}x.putImageData(d,0,0);}
-function bake(draw,e){const n=sprN++%2,c=spr[n],x=spx[n],keep=g,R=SZ*PX,ox=Math.round((e.x-R/2)/PX)*PX,oy=Math.round((e.y-e.z*K-R*.7)/PX)*PX;
+const QL=new Uint8Array(256).map((_,i)=>Math.min(255,Math.round(i/15)*15));
+function pixels(c,x){const d=x.getImageData(0,0,c.width,c.height),u=new Uint32Array(d.data.buffer);for(let i=0,n=u.length;i<n;i++){const v=u[i];u[i]=(v>>>24)<120?0:(0xFF000000|(QL[(v>>>16)&255]<<16)|(QL[(v>>>8)&255]<<8)|QL[v&255]);}x.putImageData(d,0,0);} // fast: whole pixel at once
+const sprC=new Map();let fskip=false; // each actor keeps its own sprite; on skipped frames the old pose is just moved
+function bake(draw,e){let rec=sprC.get(draw);if(!rec){const cc=document.createElement('canvas');cc.width=cc.height=SZ;rec={c:cc,x:cc.getContext('2d',{willReadFrequently:true}),ok:0};sprC.set(draw,rec);}
+  const c=rec.c,x=rec.x,keep=g,R=SZ*PX,ox=Math.round((e.x-R/2)/PX)*PX,oy=Math.round((e.y-e.z*K-R*.7)/PX)*PX;
+  if(fskip&&rec.ok)return a=>{g.globalAlpha=a;g.imageSmoothingEnabled=false;g.drawImage(c,ox,oy,R,R);g.imageSmoothingEnabled=true;g.globalAlpha=1;};rec.ok=1;
   x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,SZ,SZ);x.setTransform(1/PX,0,0,1/PX,-ox/PX,-oy/PX);g=x;draw(1);if(e.z<0){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(44,44,92,'+Math.min(.34,-e.z/240)+')';g.fillRect(ox,oy,R,R);g.globalCompositeOperation='source-over';}g=keep;pixels(c,x);
   return a=>{g.globalAlpha=a;g.imageSmoothingEnabled=false;g.drawImage(c,ox,oy,R,R);g.imageSmoothingEnabled=true;g.globalAlpha=1;};}
 function occlude(e,again){for(const o of OCC){if(o.t?o.t(e):e.y<(o.f?o.f(e.x):o.y)&&e.z<(o.hf?o.hf(e.x):o.h)){const xs=o.p.map(p=>p[0]),ys=o.p.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
     if(e.x<x0-30||e.x>x0+w+30||e.y<y0-90)continue;
     g.save();g.beginPath();o.p.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.clip();g.drawImage(bg,x0*2,y0*2,w*2,h*2,x0,y0,w,h);again(o.dim);g.restore();}}}
+let frameN=0;
 function render(dt){
   const vw=W/S,vh=H/S,tx=P.x+P.vx*.22,ty=P.y-P.z*.5+P.vy*.2;const k=1-Math.exp(-dt*5.5);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
   const cx=Math.max(vw/2,Math.min(WW-vw/2,cam.x)),cy=Math.max(vh/2,Math.min(WH+110-vh/2,cam.y));shake*=Math.exp(-dt*9);
   const ox=cx-vw/2+(Math.random()-.5)*shake,oy=cy-vh/2+(Math.random()-.5)*shake;
-  g.setTransform(D*S,0,0,D*S,-ox*D*S,-oy*D*S);g.imageSmoothingQuality='high';{g.drawImage(bg,0,0,WW,WH);if(oy+vh>WH){g.save();g.translate(0,WH*2);g.scale(1,-1);g.drawImage(bg,0,2*(WH-130),4096,260,0,WH-130,WW,130);g.restore();g.fillStyle='rgba(43,26,46,.74)';g.fillRect(0,WH,WW,140);}}
+  g.setTransform(D*S,0,0,D*S,-ox*D*S,-oy*D*S);g.imageSmoothingQuality='high';{{const sx=Math.max(0,ox),sy=Math.max(0,oy),sw=Math.min(WW-sx,vw+2),sh=Math.min(WH-sy,vh+2);if(sw>0&&sh>0)g.drawImage(bg,sx*2,sy*2,sw*2,sh*2,sx,sy,sw,sh);}if(oy+vh>WH){g.save();g.translate(0,WH*2);g.scale(1,-1);g.drawImage(bg,0,2*(WH-130),4096,260,0,WH-130,WW,130);g.restore();g.fillStyle='rgba(43,26,46,.74)';g.fillRect(0,WH,WW,140);}}
   {const on=line.pot>0,a=on?.75+.25*Math.sin(T*5):.4;g.save();g.translate(SPOT.x,SPOT.y);g.globalAlpha=a;g.lineWidth=4;g.strokeStyle=on?'#ffc233':'#fff3d9';g.fillStyle='rgba(255,194,51,'+(on?.28:0)+')'; // painted on the concrete
     const col=on?'#ffd04a':'#fff3d9';g.beginPath();g.ellipse(0,0,90,52,0,0,7);g.fill();g.lineWidth=8;g.strokeStyle='#2b1a2e';g.stroke();g.lineWidth=4;g.strokeStyle=col;g.stroke();
     g.font='30px Marker';g.textAlign='center';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#2b1a2e';g.strokeText('BANK',0,11);g.fillStyle=col;g.fillText('BANK',0,11);g.restore();}
   for(const p of parts)if(p.puff){const a=1-p.t/p.l;g.globalAlpha=a*.6;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y-p.z*.92,p.s*(1.5-a),0,7);g.fill();}g.globalAlpha=1;
-  const ents=[{y:P.y,e:P,d:drawSkater}];if(goose)ents.push({y:goose.y,e:goose,d:drawGoose});ents.sort((a,b)=>a.y-b.y);
+  fskip=(frameN++&1)==1;const ents=[{y:P.y,e:P,d:drawSkater}];if(goose)ents.push({y:goose.y,e:goose,d:drawGoose});ents.sort((a,b)=>a.y-b.y);
   const gh=ground(P.x,P.y);shadow(P.x,P.y,gh,Math.max(0,P.z-gh),14);if(goose)shadow(goose.x,goose.y,ground(goose.x,goose.y),0,12);
   for(const q of ents){const b=bake(q.d,q.e);b(1);occlude(q.e,m=>b(m||.4));}
   for(const p of parts)if(!p.puff){g.globalAlpha=Math.min(1,2*(1-p.t/p.l));g.fillStyle=p.c;g.fillRect(p.x-p.s/2,p.y-p.z*.92-p.s/2,p.s,p.s);}g.globalAlpha=1;
@@ -607,7 +612,7 @@ function demo(dt){ // the real skater doing the trick on a loop
   P={x:0,y:0,z:u<1?4*24*u*(1-u):0,vx:200,vy:0,vz:0,head:0,air:u<1,crouch:u>=1?Math.max(0,1-Math.abs((demoT-air)/.5-.5)*2):0,squash:0,lean:0,nx:0,ny:0,trick:u<1&&a>0&&a<1?{k:demoK,a:demoK==='grab'?Math.min(1,a/.2,(1-a)/.2):a,sgn:1,off:0,t:1}:null};
   hair=demoH;g=x;hairStep(Math.min(.03,dt));demoH=hair;
   const z=D*1.4;g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;const sw2=w*D/z,sh2=h*D/z;g.drawImage(bg,520*2,1750*2,sw2*2,sh2*2,0,0,w*D,h*D);g.setTransform(z,0,0,z,w*D/2,h*D*.92);
-  shadow(0,0,0,P.z,14);bake(drawSkater,P)(1);P=keepP;hair=keepH;g=keepG;}
+  shadow(0,0,0,P.z,14);fskip=false;bake(drawSkater,P)(1);P=keepP;hair=keepH;g=keepG;}
 function quiet(){if(ac){rollG.gain.value=0;grindG.gain.value=0;}btn.on=false;btn.id=null;sw=null;stick.on=false;stick.id=null;stick.x=stick.y=0;}
 function shop(){const b=$('items');b.innerHTML='';const add=(n,d,lv,c,f,own,k2=MAXLV)=>{const e=document.createElement('button');e.className='item';e.disabled=own||save.cash<c;
     e.innerHTML='<span><strong>'+n+'</strong>'+d+(lv==null?'':'<br>'+Array.from({length:k2},(_,i)=>'<i class="bar'+(i<lv?' f':'')+'"></i>').join(''))+'</span><em>'+(own?'Maxed':money(c))+'</em>';e.onclick=()=>{save.cash-=c;f();store();ui();snd.bank();shop();};b.append(e);};
@@ -644,7 +649,7 @@ function lookDemo(dt){ // him, turning slowly, wearing whatever is picked
   P={x:0,y:0,z:0,vx:0,vy:0,vz:0,head:Math.PI/2+Math.sin(T*.7)*1.1,air:false,crouch:0,squash:0,lean:0,nx:0,ny:0,trick:null};
   hair=wardH;g=x;hairStep(Math.min(.03,dt));wardH=hair;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);const z=D*Math.min(2.1,h/118);g.setTransform(z,0,0,z,w*D/2,h*D*.8);
-  shadow(0,0,0,0,16);bake(drawSkater,P)(1);P=keepP;hair=keepH;g=keepG;}
+  shadow(0,0,0,0,16);fskip=false;bake(drawSkater,P)(1);P=keepP;hair=keepH;g=keepG;}
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';audio();};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();if(ac)ac.suspend();}else if(ac)ac.resume();});
 setPark(MAPS[save.map]?save.map:0);requestAnimationFrame(frame);
