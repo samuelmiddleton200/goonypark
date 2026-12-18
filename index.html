@@ -254,7 +254,7 @@ const keys={};const kd=()=>{stick.x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLef
 addEventListener('keydown',e=>{if(e.repeat||!running)return;{const q={i:[0,-1],k:[0,1],j:[-1,0],l:[1,0]}[e.key];if(q){if(P.air)swipe(q[0],q[1]);return;}}if(e.key===' '){e.preventDefault();audio();if(P.bail){if(P.bail.t>.35)spawn();}else press();return;}keys[e.key]=1;kd();});
 addEventListener('keyup',e=>{if(e.key===' '){release();return;}keys[e.key]=0;kd();});
 function press(){if(btn.on||!running)return;btn.on=true;P.charge=0;}
-const TAP=.18; // shorter than this = a tap (push), longer = a hold (jump)
+const TAP=1; // shorter than this many seconds = a tap (push), longer = a hold (jump)
 function release(){if(!btn.on)return;btn.on=false;if(!running||P.bail)return;if(P.air)return;
   if(P.charge<TAP&&!P.grind&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y)){if(P.pt==null||P.pt>.55)P.pt=0;P.charge=0;return;} // tap: push, done on release
   ollie();}
@@ -639,7 +639,7 @@ function render(dt){
   if(P.air&&!P.bail){g.save();g.translate(bx,by);g.rotate(P.head);g.fillStyle='#ffc233';g.strokeStyle='#2b1a2e';g.lineWidth=4;g.beginPath();g.moveTo(r+24,0);g.lineTo(r+6,-12);g.lineTo(r+6,12);g.closePath();g.stroke();g.fill();g.restore();} // which way is forward
   g.fillStyle='#fff3d9';g.font='24px Marker';g.fillText(P.bail?'Again':P.air?'Air':'Jump',bx,by+8);
   // coaching until three tricks are landed
-  if((save.landed||0)<3&&!P.bail){let m='Tap to push, hold to jump';if(P.grind)m='Grinding!';else if(P.air){const a=airLeft();m=P.trick?(P.trick.k==='grab'&&a<.32?'LET GO!':TRICKS[P.trick.k].n+'!'):P.done.length?'Nice, land it':a>.25?'Swipe for a trick!':'';}else if(btn.on)m=P.charge>.3?'Let go to jump!':P.charge>=TAP?'Keep holding...':'';
+  if((save.landed||0)<3&&!P.bail){let m='Tap to push, hold to jump';if(P.grind)m='Grinding!';else if(P.air){const a=airLeft();m=P.trick?(P.trick.k==='grab'&&a<.32?'LET GO!':TRICKS[P.trick.k].n+'!'):P.done.length?'Nice, land it':a>.25?'Swipe for a trick!':'';}else if(btn.on)m=P.charge>=TAP?'Let go to jump!':'Let go to push, keep holding to jump';
     if(m){g.font='30px Marker';g.lineWidth=8;g.strokeStyle='#2b1a2e';g.strokeText(m,W/2,H-200);g.fillStyle=m==='LET GO!'||m==='Let go to jump!'?'#ffc233':'#fff3d9';g.fillText(m,W/2,H-200);}}
   const sx=stick.on?stick.ox:78,sy=stick.on?stick.oy:H-112;g.globalAlpha=stick.on?.9:.45;g.lineWidth=3;g.strokeStyle='#fff3d9';g.fillStyle='rgba(43,26,46,.35)';g.beginPath();g.arc(sx,sy,50,0,7);g.fill();g.stroke();g.fillStyle='#fff3d9';g.beginPath();g.arc(sx+stick.x*38,sy+stick.y*38,21,0,7);g.fill();g.globalAlpha=1;
 }
