@@ -312,7 +312,7 @@ function earn(n,label,spot){
     }
   drawPot();}
 function drawPot(){const p=$('pot');p.classList.toggle('on',line.pot>0);if(line.pot>0)p.innerHTML=money(line.pot)+' <b>x'+line.mult+'</b><small>Bank '+money(line.pot*line.mult)+' at the BANK circle</small>';ui();}
-function bank(){if(line.pot<=0)return;const v=line.pot*line.mult*(save.truck?2:1);save.cash+=v;const rec=v>save.best;save.best=Math.max(save.best,v);store();
+function bank(){if(line.pot<=0)return;const v=line.pot*line.mult;save.cash+=v;const rec=v>save.best;save.best=Math.max(save.best,v);store();
   say('Banked '+money(v)+'!',P.x,P.y-110,'#ffc233',42,2);if(rec&&v>100)say('New best',P.x,P.y-155,'#ff7ab8',30,2);snd.bank();
   for(let i=0;i<26;i++)parts.push({x:P.x,y:P.y,z:40,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*160,vz:200+Math.random()*260,t:0,l:1.1,c:i%2?'#ffc233':'#7ddf8a',s:5,g:1});
   if(goose){goose.leave=true;}newLine();}
@@ -724,7 +724,7 @@ function shop(){const b=$('items');b.innerHTML='';const add=(n,d,lv,c,f,own,k2=M
   {const lv=Math.min(3,save.up.wheels||0),row=document.createElement('div');row.className='wrow';WHEELS.forEach((w,i)=>{const cost=i?upCost(i-1):0,own=i<=lv,e=document.createElement('button');e.className='wbox'+(i===lv?' eq':'');e.disabled=own||i!==lv+1||save.cash<cost;
     e.innerHTML='<i class="sw" style="background:'+w.c+'"></i><b>'+w.n+'</b><small>'+w.a+' &middot; '+w.mph+' mph</small><em>'+(i===lv?'Using':own?'Owned':money(cost))+'</em>';e.onclick=()=>{save.cash-=cost;save.up.wheels=i;store();ui();snd.bank();shop();};row.append(e);});b.append(row);}
   for(const k in UPS){if(k==='wheels')continue;const l=save.up[k];add(UPS[k].n,UPS[k].d,l,upCost(Math.min(l,maxLv(k)-1)),()=>save.up[k]++,l>=maxLv(k),maxLv(k));}
-  add(save.truck?'You are sponsored':'Get sponsored','Everything you bank is doubled',null,TRUCK,()=>save.truck=true,save.truck);}
+}
 function setPark(i){save.map=i;loadPark(MAPS[i]);size();bgImg.src=PARK.img;spawn();cam.x=P.x;cam.y=P.y;store();}
 function mapsMenu(){const L=$('maplist');L.innerHTML='';MAPS.forEach((m,i)=>{const b=document.createElement('button');b.className='mapc'+(save.map===i?' eq':'');b.innerHTML='<img src="thumb'+(i+1)+'.jpg" alt=""><span>'+m.name+'<small>'+(save.map===i?'Playing here':'Tap to play here')+'</small></span>';b.onclick=()=>{if(save.map!==i)setPark(i);$('maps').classList.remove('on');$('start').classList.add('on');};L.append(b);});}
 $('mapsBtn').onclick=()=>{audio();$('start').classList.remove('on');mapsMenu();$('maps').classList.add('on');};
