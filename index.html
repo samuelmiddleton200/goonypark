@@ -232,7 +232,8 @@ const SPOTN={pool:'Pool',pipe:'Half pipe',quarter:'Quarter pipe',corner:'Corner 
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');
 const bgImg=new Image(),bg=document.createElement('canvas');bg.width=4096;bg.height=6144;bgImg.onload=()=>{const c=bg.getContext('2d');c.drawImage(bgImg,0,0,4096,6144);};
 let save={cash:0,best:0,up:{wheels:0,board:0,pads:0,style:0},truck:false};
-try{const s=JSON.parse(localStorage.getItem('goony1'));if(s&&s.up){save=s;save.up.wheels=Math.min(3,save.up.wheels||0);}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('goony1'));if(s&&s.up){save=s;if((s.v||0)<2){save.cash=0;save.best=0;save.up={wheels:0,board:0,pads:0,style:0};save.truck=false;} // one-time reset of everybody's money and upgrades (Dec 18 2026)
+    save.v=2;save.up.wheels=Math.min(3,save.up.wheels||0);}}catch(e){}
 const DEFLOOK={hs:3,hc:3,sh:0,pa:0,so:0};save.look=Object.assign({},DEFLOOK,save.look||{});save.own=save.own||{hs:[3],hc:[3],sh:[0],pa:[0],so:[0]};
 const store=()=>{try{localStorage.setItem('goony1',JSON.stringify(save));}catch(e){}};
 let tut=null,frozen=false,pushN=0,jumpN=0,trickN=0,W=0,H=0,S=1,D=1,running=false,T=0,shake=0,slow=0;
