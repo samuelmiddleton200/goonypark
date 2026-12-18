@@ -588,12 +588,12 @@ $('close').onclick=()=>{$('shop').classList.remove('on');if(upFrom==='start'){up
 $('menuBtn').onclick=()=>{audio();running=false;quiet();$('start').classList.add('on');};
 /* ====== WARDROBE ====== */
 const CATS=[['hs','Hair',HAIRS],['hc','Colour',HCOL],['sh','Top',SHIRTS],['pa','Pants',PANTS],['so','Shoes',SHOES]];let wardCat=0;
-function ward(){const[c,,arr]=CATS[wardCat];$('cash2').textContent='You have '+money(save.cash)+(tryOn?'. Trying on, tap again to buy.':'');
+function ward(){const[c,,arr]=CATS[wardCat];$('cash2').textContent='Everything is free. Tap one to wear it.';
   $('tabs').innerHTML=CATS.map((q,i)=>'<button class="tab'+(i===wardCat?' on':'')+'" data-i="'+i+'">'+q[1]+'</button>').join('');
   $('wlist').innerHTML='';
-  arr.forEach((it,i)=>{const own=save.own[c].includes(i),eq=save.look[c]===i,sel=tryOn&&tryOn.c===c&&tryOn.i===i,need=Math.max(0,it.cost-save.cash);
+  arr.forEach((it,i)=>{const own=true,eq=save.look[c]===i,sel=false,need=0;
     const e=document.createElement('button');e.className='item'+(eq?' eq':sel?' sel':'');e.disabled=false;
-    e.innerHTML=(c==='hc'?'<i class="sw" style="background:'+it.sw+'"></i>':'')+'<span><strong>'+it.n+'</strong></span><em>'+(eq?'Wearing':own?'Wear':sel?(need?'Need '+money(need):'Buy '+money(it.cost)):money(it.cost))+'</em>';
+    e.innerHTML=(c==='hc'?'<i class="sw" style="background:'+it.sw+'"></i>':'')+'<span><strong>'+it.n+'</strong></span><em>'+(eq?'Wearing':'Wear')+'</em>';
     e.onclick=()=>{if(own){save.look[c]=i;tryOn=null;store();}else if(sel){if(!need){save.cash-=it.cost;save.own[c].push(i);save.look[c]=i;tryOn=null;store();ui();snd.bank();}}else tryOn={c,i};ward();};
     $('wlist').append(e);});}
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;wardCat=+b.dataset.i;tryOn=null;ward();};
