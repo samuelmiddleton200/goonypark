@@ -97,7 +97,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 <div id="pot"></div>
 <div class="sheet on" id="start"><div class="card"><div class="hd"><h1>Goony Park</h1><button class="how2" id="howBtn">How to play</button></div>
 <p class="how"><b>Left thumb:</b> drag to steer.</p>
-<p class="how"><b>Hold the top of the screen</b> to push. <b>Right thumb:</b> tap to jump.</p>
+<p class="how"><b>Hold the top of the screen</b> to push. <b>Right thumb:</b> press and hold to crouch, let go to jump.</p>
 <p class="how"><b>In the air:</b> swipe anywhere on the screen to do tricks.</p>
 <p class="how"><b>Your money isn't safe</b> until you ride through the BANK circle. Every new spot you hit adds to your multiplier. Bail and you lose it.</p>
 <button class="go red" id="go">Drop in</button><button class="go blk" data-tricks>Tricks</button><button class="go wood" id="upg">Upgrades</button><button class="go wht" id="wardBtn">Shop</button><button class="go grn" id="mapsBtn">Maps</button></div></div>
@@ -264,9 +264,9 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest('.card'))e.preven
 const keys={};const kd=()=>{stick.x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);stick.y=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);};
 addEventListener('keydown',e=>{if(e.repeat||!running)return;{const q={i:[0,-1],k:[0,1],j:[-1,0],l:[1,0]}[e.key];if(q){if(P.air)swipe(q[0],q[1]);return;}}if(e.key===' '){e.preventDefault();audio();if(P.bail){if(P.bail.t>.35)spawn();}else press();return;}keys[e.key]=1;kd();});
 addEventListener('keyup',e=>{if(e.key===' '){release();return;}keys[e.key]=0;kd();});
-function press(){if(btn.on||!running||frozen)return;btn.on=true;P.charge=0;if(!P.bail&&!P.air)ollie();} // jump the moment you press, always the big one
+function press(){if(btn.on||!running||frozen)return;btn.on=true;P.charge=0;} // holding = crouching, bracing for the jump
 const TAP=0; // the jump button is just a jump now; pushing is a press-and-hold on the top two thirds of the screen
-function release(){btn.on=false;}
+function release(){if(!btn.on)return;btn.on=false;if(!running||frozen||P.bail||P.air)return;ollie();} // let go = the jump, always the one big one
 function ollie(){const k=1,b=1+.07*save.up.board;P.squash=0;snd.pop();
   if(P.grind){endGrind();P.vz=270*b;}else{P.vz=Math.max(0,P.vz)*.6+(CFG.ollieMin+(CFG.ollieMax-CFG.ollieMin)*k)*b;}
   takeoff();P.held=false;puff(P.x,P.y,P.z,5);P.charge=0;}
@@ -315,7 +315,7 @@ function step(dt){
   P.lock=Math.max(0,P.lock-dt);P.grindCd-=dt;P.bankCd-=dt;
   if(P.bail){ragStep(dt);return;}
   if(btn.on)P.charge+=dt;
-  const tgt=0;P.crouch+=(tgt-P.crouch)*Math.min(1,dt*14);{let a=0,b=0;if(!P.air&&!P.grind){const e=3,q=(u,v)=>Math.abs(u-v)>19?0:(u-v)/(2*e);a=q(ground(P.x+e,P.y),ground(P.x-e,P.y));b=q(ground(P.x,P.y+e),ground(P.x,P.y-e));}
+  const tgt=btn.on&&!P.air?1:0;P.crouch+=(tgt-P.crouch)*Math.min(1,dt*14);{let a=0,b=0;if(!P.air&&!P.grind){const e=3,q=(u,v)=>Math.abs(u-v)>19?0:(u-v)/(2*e);a=q(ground(P.x+e,P.y),ground(P.x-e,P.y));b=q(ground(P.x,P.y+e),ground(P.x,P.y-e));}
     const k=Math.min(1,dt*(P.air?3:14));P.nx=(P.nx||0)+(a-(P.nx||0))*k;P.ny=(P.ny||0)+(b-(P.ny||0))*k;}
   P.squash*=Math.exp(-dt*7);P.pushing=(P.pushing||0)-dt;{const a=Math.atan2(P.vy,P.vx),w=Math.hypot(P.vx,P.vy)>40&&P.lastA!=null?Math.atan2(Math.sin(a-P.lastA),Math.cos(a-P.lastA))/dt:0;P.lastA=a;P.lean=(P.lean||0)+(Math.max(-1,Math.min(1,w/5))-(P.lean||0))*Math.min(1,dt*9);}
   if(P.grind)return grindStep(dt);
@@ -649,7 +649,7 @@ function render(dt){
   if(false){g.save();g.translate(bx,by);g.rotate(P.head);g.fillStyle='#ffc233';g.strokeStyle='#2b1a2e';g.lineWidth=4;g.beginPath();g.moveTo(r+24,0);g.lineTo(r+6,-12);g.lineTo(r+6,12);g.closePath();g.stroke();g.fill();g.restore();} // which way is forward
   g.fillStyle='#fff3d9';g.font='24px Marker';g.fillText(P.bail?'Again':P.air?'Air':'Jump',bx,by+8);
   // coaching until three tricks are landed
-  if((save.landed||0)<3&&!P.bail&&!tut){let m='Hold up here to push, JUMP button to jump';if(P.grind)m='Grinding!';else if(P.air){const a=airLeft();m=P.trick?(P.trick.k==='grab'&&a<.32?'LET GO!':TRICKS[P.trick.k].n+'!'):P.done.length?'Nice, land it':a>.25?'Swipe for a trick!':'';}
+  if((save.landed||0)<3&&!P.bail&&!tut){let m='Hold up here to push. Hold JUMP, let go to jump';if(P.grind)m='Grinding!';else if(P.air){const a=airLeft();m=P.trick?(P.trick.k==='grab'&&a<.32?'LET GO!':TRICKS[P.trick.k].n+'!'):P.done.length?'Nice, land it':a>.25?'Swipe for a trick!':'';}
     if(m){g.font='30px Marker';g.lineWidth=8;g.strokeStyle='#2b1a2e';g.strokeText(m,W/2,H-200);g.fillStyle=m==='LET GO!'||m==='Let go to jump!'?'#ffc233':'#fff3d9';g.fillText(m,W/2,H-200);}}
   const sx=stick.on?stick.ox:78,sy=stick.on?stick.oy:H-112;g.globalAlpha=stick.on?.9:.45;g.lineWidth=3;g.strokeStyle='#fff3d9';g.fillStyle='rgba(43,26,46,.35)';g.beginPath();g.arc(sx,sy,50,0,7);g.fill();g.stroke();g.fillStyle='#fff3d9';g.beginPath();g.arc(sx+stick.x*38,sy+stick.y*38,21,0,7);g.fill();g.globalAlpha=1;
 }
@@ -663,8 +663,8 @@ const TUTX={ // what each step says, which part of the screen it lights up, whet
  push:{t:'Now you try: hold to push',s:q=>'Hold your finger down in the glowing area and let him push 5 times: '+Math.min(5,q.pushes)+'/5',hl:'top'},
  steer:{t:'Now push the joystick around',s:()=>'He is paused. Drag the joystick to steer him, then he keeps going.',hl:'stick',frz:1},
  free:{t:'Now do both!',s:q=>'Hold to push and steer with the joystick. Carve some turns. Pushes: '+Math.min(4,q.pushes-q.base)+'/4, steering: '+Math.min(3,Math.floor(q.steerT))+'/3s',hl:null},
- ready:{t:'Nice riding! Ready to jump?',s:()=>'The JUMP button always gives you the full jump. Press Next when you are ready to try it.',hl:'jump',next:1,frz:1},
- jump:{t:'Go for a jump!',s:()=>'Tap the JUMP button.',hl:'jump'},
+ ready:{t:'Nice riding! Ready to jump?',s:()=>'Hold the JUMP button to crouch, let go to jump. It is always the same full jump. Press Next when you are ready.',hl:'jump',next:1,frz:1},
+ jump:{t:'Go for a jump!',s:()=>'Press and hold the JUMP button to crouch, then let go to jump.',hl:'jump'},
  trick:{t:'Swipe right to do a trick!',s:()=>'He is paused in the air. Swipe right anywhere in the glowing area. (Two swipes in a row make bigger tricks, see the Tricks menu.)',hl:'top',frz:1},
  done:{t:'Nice, that is the basics!',s:()=>'Find more swipes in the Tricks menu. Now go ride.',hl:null}};
 function tutRect(k){if(k==='stick')return[8,H*2/3+6,W*.48-14,H/3-14];if(k==='top')return[4,4,W-8,H*2/3-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
