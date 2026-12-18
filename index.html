@@ -48,6 +48,16 @@ h2{font-size:36px;color:var(--gold)}
 .item.eq{outline:3px solid var(--teal)}.item.sel{outline:3px solid var(--gold)}.sw{width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);flex:none}
 button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 /* tighter menus: everything scales with screen height so nothing needs scrolling */
+@media not all and (orientation:landscape) and (max-height:560px){
+ #tricks .card{display:flex;flex-direction:column;height:100%;max-height:100%;overflow:hidden;justify-content:center}
+ #tricks h2,#tricks #demo,#tricks #tnote,#tricks #tback{flex:none}
+ #tricks #demo{height:clamp(56px,13vh,120px)}#tricks #tnote{margin:0 0 2px;font-size:clamp(11px,1.8vh,15px)}
+ #tricks #tlist{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:clamp(2px,.5vh,5px)}
+ #tricks .trk{flex:1 1 0;min-height:0;max-height:52px;margin:0;padding-top:0;padding-bottom:0}
+ #tricks .trk .nm{font-size:clamp(14px,2.3vh,20px)}#tricks .trk .nm small{font-size:clamp(10px,1.6vh,14px)}
+ #tricks .trk .ar svg{width:clamp(22px,3.8vh,32px);height:clamp(22px,3.8vh,32px)}
+}
+
 .sheet{padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 8px)}
 h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-size:clamp(24px,4.2vh,36px)}
 .how{font-size:clamp(13px,2.1vh,20px);margin:0 0 clamp(3px,.8vh,12px)}
@@ -83,7 +93,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 <p class="how"><b>Your money isn't safe</b> until you ride through the BANK circle. Every new spot you hit adds to your multiplier. Bail and you lose it.</p>
 <button class="go red" id="go">Drop in</button><button class="go blk" data-tricks>Tricks</button><button class="go wood" id="upg">Upgrades</button><button class="go wht" id="wardBtn">Shop</button><button class="go grn" id="mapsBtn">Maps</button></div></div>
 <div class="sheet" id="tricks"><div class="card"><h2>Tricks</h2><canvas id="demo"></canvas>
-<p class="how" id="tnote">Jump, then swipe anywhere. Forward is the way he's facing (here, <b>right</b>).</p><div id="tlist"></div><button class="go" id="tback">Back</button></div></div>
+<p class="how" id="tnote">Jump, then swipe anywhere. The arrows are swipe directions on your screen.</p><div id="tlist"></div><button class="go" id="tback">Back</button></div></div>
 <div class="sheet" id="maps"><div class="card"><h2>Maps</h2><div id="maplist"></div><button class="go blk" id="mback" style="font-size:27px;margin-top:12px">Back</button></div></div>
 <div class="sheet" id="ward"><div class="card"><h2>Shop</h2><canvas id="look"></canvas><p class="how" id="cash2"></p><div class="tabs" id="tabs"></div><div id="wlist"></div><button class="go blk" id="wback" style="font-size:27px;margin-top:12px">Back</button></div></div>
 <div class="sheet" id="shop"><div class="card"><h2>Upgrades</h2><div id="items"></div><button class="go" id="close">Back to the park</button><button class="go alt" data-tricks>Tricks</button></div></div>
@@ -256,8 +266,8 @@ function takeoff(spot){P.vert=false;P.air0=P.head;P.q=null;P.lastSw=null;P.held=
 const isFlip=k=>k==='back'||k==='front';
 function airLeft(){const h=P.z-ground(P.x,P.y);return(P.vz+Math.sqrt(Math.max(0,P.vz*P.vz+2*CFG.gravity*Math.max(0,h))))/CFG.gravity;}
 const begin=(k,dir,a=0,sgn=1)=>{P.trick={k,dir,a,sgn,off:-a,t:0};snd.whoosh();};
-function swipe(dx,dy){ // read the swipe against the way he is facing
-  if(!P.air||P.bail)return;const c=Math.cos(P.head),n=Math.sin(P.head),f=dx*c+dy*n,s=-dx*n+dy*c,dir=Math.abs(f)>=Math.abs(s)?(f>0?'f':'b'):(s>0?'r':'l'),t=P.trick;
+function swipe(dx,dy){ // swipes mean what the arrows say on the screen, whichever way he is facing
+  if(!P.air||P.bail)return;const dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'),t=P.trick; // right = f, left = b, down = r, up = l
   if(t&&P.lastSw&&T-P.lastSw.t<DOUBLE&&!t.big){const was=P.lastSw.dir,gone=t.t,up=(k)=>{const full=TRICKS[k].t,a=k==='spin2'?t.a*.5:Math.min(.3,gone/full*.8);begin(k,dir,a,t.sgn);P.trick.big=true;P.trick.res=t;P.trick.resK=1-t.a;if(k==='spin2')P.trick.off=0;P.lastSw=null;};
     if(was==='f'&&dir==='f')return up('front');if(was==='b'&&dir==='b')return up('back');if(was===dir&&(dir==='l'||dir==='r'))return up('spin2');if(was==='f'&&dir==='b')return up('christ');}
   if(t){P.q={dir,t:T};return;}
@@ -646,7 +656,7 @@ const AIRN=['','Small','Medium','Big','Huge'];let demoK='kick',demoT=0,demoH=nul
 const arrow=a=>'<svg viewBox="0 0 34 34" aria-hidden="true"><g transform="rotate('+a+' 17 17)"><path d="M4 12.5h13V5l13 12-13 12v-7.500H4z" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600" stroke-linejoin="round"/></g></svg>';
 const HOLD='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="none" stroke="#2b1a2e" stroke-width="2.600" stroke-dasharray="5 4"/><circle cx="17" cy="17" r="6.500" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600"/></svg>';
 const ICON={f:arrow(0),b:arrow(180),ff:arrow(0)+arrow(0),bb:arrow(180)+arrow(180),fb:arrow(0)+arrow(180),s:arrow(-90)+'<small>or</small>'+arrow(90),ss:arrow(-90)+arrow(-90),h:arrow(0)+HOLD};
-const SAY={f:'Forward',b:'Back',ff:'Forward twice',bb:'Back twice',fb:'Forward, then back',s:'Either side',ss:'Same side twice',h:'Any swipe, then hold'};
+const SAY={f:'Swipe right',b:'Swipe left',ff:'Right twice',bb:'Left twice',fb:'Right, then left',s:'Up or down',ss:'Up twice (or down twice)',h:'Any swipe, then hold'};
 function trickList(){$('tlist').innerHTML=Object.keys(TRICKS).map(k=>{const t=TRICKS[k];return'<button class="trk'+(k===demoK?' on':'')+'" data-k="'+k+'"><span class="ar">'+ICON[t.sw]+'</span><span class="nm">'+t.n+' $'+t.pay+(k==='grab'?'+':'')+'<small>'+SAY[t.sw]+'</small></span><span class="airm"><span><div>'+[1,2,3,4].map(i=>'<i class="'+(i<=t.air?'f':'')+'" style="height:'+(i*6)+'px"></i>').join('')+'</div>'+AIRN[t.air]+' air</span></span></button>';}).join('');}
 $('tlist').onclick=e=>{const b=e.target.closest('.trk');if(!b)return;demoK=b.dataset.k;demoT=0;demoAuto=1;document.querySelectorAll('.trk').forEach(q=>q.classList.toggle('on',q===b));};
 document.querySelectorAll('[data-tricks]').forEach(b=>b.onclick=()=>{fromSheet=b.closest('.sheet').id;$(fromSheet).classList.remove('on');trickList();demoT=0;$('tricks').classList.add('on');$('tricks').firstChild.scrollTop=0;});
