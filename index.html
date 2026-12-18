@@ -80,7 +80,7 @@ const K=.92; // how tall things look: screen y = ground y - height * K
 const poolAt=(x,y)=>POOLS.find(q=>x>q.b[0]&&x<q.b[2]&&y>q.b[1]&&y<q.b[3]&&inPoly(q.p,x,y));
 const inPool=(x,y)=>!!poolAt(x,y);
 // half pipes: [left,top,right,bottom (p, ground footprint), height, deck width, curve width]
-const PIPES=[[600,80,798,186,80,28,50],[53,380,185,456,60,24,40]].map(([x0,y0,x1,y1,h,dk,w])=>({x0:f(x0),y0:f(y0),x1:f(x1),y1:f(y1),h,l:f(x0+dk),r:f(x1-dk),w:f(w)}));
+const PIPES=[[600,80,798,186,80,28,50],[53,380,185,456,60,24,40]].map(([x0,y0,x1,y1,h,dk,w])=>({x0:f(x0),y0:f(y0)+h*K,x1:f(x1),y1:f(y1),h,l:f(x0+dk),r:f(x1-dk),w:f(w)}));
 const inR=(q,x,y)=>x>q.x0&&x<q.x1&&y>q.y0&&y<q.y1;
 const pipeAt=(x,y)=>PIPES.find(q=>inR(q,x,y));
 const inPipe=(x,y)=>!!pipeAt(x,y);
@@ -92,7 +92,7 @@ const RAMPS=[
  {b:[262,1033,350,1084],dir:'N',h:38,deck:0,curve:0,spot:'kicker'},
  {b:[418,1088,488,1132],dir:'E',h:32,deck:0,curve:1,spot:'kicker'},
  {b:[549,767,604,800],dir:'W',h:30,deck:0,curve:1,spot:'kicker'}
-].map(q=>({...q,x0:f(q.b[0]),y0:f(q.b[1]),x1:f(q.b[2]),y1:f(q.b[3]),deck:f(q.deck||0),rad:q.rad&&q.rad.map(f)}));
+].map(q=>({...q,x0:f(q.b[0]),y0:f(q.b[1])+q.h*K,x1:f(q.b[2]),y1:f(q.b[3]),deck:f(q.deck||0),rad:q.rad&&q.rad.map(f)}));
 const rampAt=(x,y)=>RAMPS.find(q=>inR(q,x,y));
 const rampH=(q,x,y)=>{if(q.rad){const r=Math.hypot(x-q.rad[0],y-q.rad[1]),R=q.rad[2];return r<R*.5?0:r<R?q.h*Math.pow((r-R*.5)/(R*.5),2):q.h;}
   let s,L;if(q.dir==='W'){s=q.x1-x;L=q.x1-q.x0;}else if(q.dir==='E'){s=x-q.x0;L=q.x1-q.x0;}else if(q.dir==='N'){s=q.y1-y;L=q.y1-q.y0;}else{s=y-q.y0;L=q.y1-q.y0;}
@@ -107,8 +107,9 @@ const boxH=(x,y)=>{const b=boxAt(x,y);return b?b.z*Math.min(1,(1-boxU(b,x,y))/(1
 const inWave=()=>false,inCouch=()=>false;
 const SPOT={x:f(415),y:f(985)}; // where you bank your money
 // ledges and blocks: [left,right,front-top,front-bottom (p, ground footprint), height]
-const LEDGES=[[497,190,548,218,9,35,"hubba"],[300,218,362,203,10,40,"step"],[556,538,596,560,7,30,"ledge"],[558,607,608,640,9,36,"hubba"],[630,712,685,680,9,36,"step"],[776,662,776,708,11,40,"ledge"],[54,840,54,888,11,40,"hubba"],[262,1152,342,1152,7,28,"ledge"],[172,297,205,350,11,40,"hubba"],[243,252,290,308,11,40,"hubba"],[625,270,668,240,11,40,"hubba"],[700,325,745,288,11,40,"hubba"],[372,452,372,528,9,40,"hubba"],[474,452,474,528,9,40,"hubba"],[138,545,175,598,11,40,"hubba"],[208,500,252,552,11,40,"hubba"],[633,855,670,822,11,40,"hubba"],[712,905,752,868,11,40,"hubba"],[132,935,168,982,11,40,"hubba"],[205,885,247,936,11,40,"hubba"],[745,298,782,303,8,30,"ledge"],[40,303,160,311,8,30,"ledge"],[40,568,130,570,8,30,"ledge"],[750,862,780,880,8,30,"ledge"],[40,955,122,959,8,30,"ledge"]].map(([ax,ay,bx,by,r,z,sp])=>({a:[f(ax),f(ay)],b:[f(bx),f(by)],r:f(r),z,sp}));
-const SOLIDS=LEDGES.map(l=>[l.a[0],l.a[1],l.b[0],l.b[1],l.r,l.z]);
+const LEDGES=[[497,190,548,218,9,35,"hubba"],[300,218,362,203,10,40,"step"],[556,538,596,560,7,30,"ledge"],[558,607,608,640,9,36,"hubba"],[630,712,685,680,9,36,"step"],[776,662,776,708,11,40,"ledge"],[54,840,54,888,11,40,"hubba"],[262,1152,342,1152,7,28,"ledge"],[172,297,205,350,11,40,"hubba"],[243,252,290,308,11,40,"hubba"],[625,270,668,240,11,40,"hubba"],[700,325,745,288,11,40,"hubba"],[372,452,372,528,9,40,"hubba"],[474,452,474,528,9,40,"hubba"],[138,545,175,598,11,40,"hubba"],[208,500,252,552,11,40,"hubba"],[633,855,670,822,11,40,"hubba"],[712,905,752,868,11,40,"hubba"],[132,935,168,982,11,40,"hubba"],[205,885,247,936,11,40,"hubba"],[745,298,782,303,8,30,"ledge"],[40,303,160,311,8,30,"ledge"],[40,568,130,570,8,30,"ledge"],[750,862,780,880,8,30,"ledge"],[40,955,122,959,8,30,"ledge"]].map(([ax,ay,bx,by,r,z,sp])=>({a:[f(ax),f(ay)+z*K],b:[f(bx),f(by)+z*K],r:f(r),z,sp}));
+const FIXED=[[312,97,362,97,8,42],[541,84,541.3,84,13,46],[158,92,158.3,92,7,70],[572,92,572.3,92,7,70]].map(([ax,ay,bx,by,r,z])=>[f(ax),f(ay),f(bx),f(by),f(r),z]);
+const SOLIDS=LEDGES.map(l=>[l.a[0],l.a[1],l.b[0],l.b[1],l.r,l.z]).concat(FIXED);
 const STAIRS=[[194,266,275,336],[640,254,712,322],[381,445,465,530],[150,515,236,582],[648,828,724,899],[150,899,226,969]].map(a=>({x0:f(a[0]),y0:f(a[1]),x1:f(a[2]),y1:f(a[3])}));
 const lerpT=(t,x)=>{for(let i=1;i<t.length;i++)if(x<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}return t[t.length-1][1];};
 function ground(x,y){ // surface height at a spot on the ground
@@ -131,7 +132,7 @@ addRail([[423,445],[423,535]],40,'rail','Handrail');addRail([[212,284],[256,336]
 addRail([[428,945],[433,925],[452,912],[480,900],[514,880]],26,'curve','Curved rail',1);
 addRail([[253,470],[306,426]],26,'slant','Slant rail',1);addRail([[210,835],[298,765]],26,'slant','Slant rail',1);addRail([[382,133],[520,133]],22,'bar','Flat bar',1);
 addRail([[425,634],[425,682]],62,'box','Box grind');
-for(const l of LEDGES)RAILS.push({spot:l.sp,n:l.sp==='step'?'Step ledge':l.sp==='ledge'?'Ledge':'Hubba ledge',a:[l.a[0],l.a[1]+l.z*K,l.z],b:[l.b[0],l.b[1]+l.z*K,l.z]});
+for(const l of LEDGES)RAILS.push({spot:l.sp,n:l.sp==='step'?'Step ledge':l.sp==='ledge'?'Ledge':'Hubba ledge',a:[l.a[0],l.a[1],l.z],b:[l.b[0],l.b[1],l.z]});
 SOLIDS.push(...legs);
 const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 const OCC=[]; // things you can ride behind. y: how far back you must be
@@ -140,6 +141,7 @@ const OCC=[]; // things you can ride behind. y: how far back you must be
    OCC.push({t:e=>e.z<-3&&poolAt(e.x,e.y)===q,dim:.22,p:lo.concat([[q.b[2],q.b[3]+170],[q.b[0],q.b[3]+170]])});}
  for(const q of PIPES)o(q.x0,q.y0-q.h*K-20,q.x1,q.y1,q.y0,q.h);
  for(const q of RAMPS)o(q.x0,q.y0-q.h*K,q.x1,q.y1,q.y0,q.h);
+ for(const l of FIXED.map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],r:a[4],z:a[5]})))o(Math.min(l.a[0],l.b[0])-l.r,Math.min(l.a[1],l.b[1])-l.r-l.z*K,Math.max(l.a[0],l.b[0])+l.r,Math.max(l.a[1],l.b[1])+l.r,Math.min(l.a[1],l.b[1])-l.r,l.z);
  for(const l of LEDGES)o(Math.min(l.a[0],l.b[0])-l.r,Math.min(l.a[1],l.b[1])-l.r-l.z*K,Math.max(l.a[0],l.b[0])+l.r,Math.max(l.a[1],l.b[1])+l.r,Math.min(l.a[1],l.b[1])-l.r,l.z);
  for(const b of BOXES)o(b.cx-b.hw,b.cy-b.hh-b.z*K,b.cx+b.hw,b.cy+b.hh,b.cy-b.hh+30,b.z);
  for(const s of legs)o(Math.min(s[0],s[2])-10,Math.min(s[1],s[3])-30,Math.max(s[0],s[2])+10,Math.max(s[1],s[3])+8,Math.min(s[1],s[3])-6,s[5]);}
