@@ -106,19 +106,21 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 <div class="sheet" id="maps"><div class="card"><h2>Maps</h2><div id="maplist"></div><button class="go blk" id="mback" style="font-size:27px;margin-top:12px">Back</button></div></div>
 <div class="sheet" id="ward"><div class="card"><h2>Shop</h2><canvas id="look"></canvas><p class="how" id="cash2"></p><div class="tabs" id="tabs"></div><div id="wlist"></div><button class="go blk" id="wback" style="font-size:27px;margin-top:12px">Back</button></div></div>
 <div class="sheet" id="shop"><div class="card"><h2>Upgrades</h2><div id="items"></div><button class="go" id="close">Back to the park</button><button class="go alt" data-tricks>Tricks</button></div></div>
-<div id="tut"><div id="tutHL"></div><div id="tutMsg"><b id="tutT"></b><small id="tutS"></small><div class="tb"><button id="tutSkip">Skip</button><button class="go2" id="tutNext" style="display:none">Next</button><button class="go2" id="tutDone" style="display:none">Finish</button></div></div></div>
+<div id="tut"><div id="tutHL"></div><div id="tutMsg"><b id="tutT"></b><small id="tutS"></small><div class="tb"><button id="tutSkip">Skip</button><button class="go2" id="tutNext" style="display:none">Try it</button><button class="go2" id="tutDone" style="display:none">Finish</button></div></div></div>
 <script>
 'use strict';
 /* ====== TWEAK THESE ====== */
 const PLAYER=1.15; // skater size
 const ZOOM=.5; // camera: bigger = closer
+const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses 0.5 mph a second
+const WHEELS=[{n:'White wheels',mph:8,c:'#f4f0e6'},{n:'Blue wheels',mph:9.5,c:'#3d8bff'},{n:'Red speed wheels',mph:11,c:'#e23b3b'},{n:'Black wheels',mph:12.5,c:'#26242b'}]; // top speed by wheel set
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
- kick:{n:'Kickflip',t:.40,pay:10,sw:'f',air:1},shove:{n:'Shove-it',t:.36,pay:10,sw:'b',air:1},spin:{n:'360',t:.56,pay:20,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:15,sw:'h',air:2},
+ kick:{n:'Kickflip',t:.40,pay:10,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:10,sw:'f',air:1},spin:{n:'360',t:.56,pay:20,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:15,sw:'h',air:2},
  front:{n:'Front flip',t:.60,pay:40,sw:'ff',air:3},back:{n:'Backflip',t:.60,pay:40,sw:'bb',air:3},spin2:{n:'720',t:.95,pay:60,sw:'ss',air:4},christ:{n:'Christ air',t:.85,pay:80,sw:'fb',air:4}};
 const DOUBLE=.4; // seconds you have to make the second swipe
-const UPS={wheels:{n:'Wheels',d:'Ride faster, launch higher'},board:{n:'Board',d:'Bigger jumps'},pads:{n:'Pads',d:'Get away with sloppier landings'},style:{n:'Style',d:'Tricks pay 25% more'}};
-const MAXLV=6,maxLv=k=>k==='wheels'?8:MAXLV,TRUCK=25000,upCost=l=>Math.round(60*Math.pow(1.95,l)/5)*5;
+const UPS={wheels:{n:'Wheels',d:'Faster top speed'},board:{n:'Board',d:'Bigger jumps'},pads:{n:'Pads',d:'Get away with sloppier landings'},style:{n:'Style',d:'Tricks pay 25% more'}};
+const MAXLV=6,maxLv=k=>k==='wheels'?3:MAXLV,TRUCK=25000,upCost=l=>Math.round(60*Math.pow(1.95,l)/5)*5;
 /* ====== THE PARK (world units = picture pixels at 2048 x 3072; the picture itself is 4096 x 6144) ====== */
 const WW=2048,WH=3072,F=WW/832,f=v=>v*F; // numbers below marked 'p' are read off the 832-wide picture
 const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
@@ -230,10 +232,10 @@ const SPOTN={pool:'Pool',pipe:'Half pipe',quarter:'Quarter pipe',corner:'Corner 
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');
 const bgImg=new Image(),bg=document.createElement('canvas');bg.width=4096;bg.height=6144;bgImg.onload=()=>{const c=bg.getContext('2d');c.drawImage(bgImg,0,0,4096,6144);};
 let save={cash:0,best:0,up:{wheels:0,board:0,pads:0,style:0},truck:false};
-try{const s=JSON.parse(localStorage.getItem('goony1'));if(s&&s.up)save=s;}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('goony1'));if(s&&s.up){save=s;save.up.wheels=Math.min(3,save.up.wheels||0);}}catch(e){}
 const DEFLOOK={hs:3,hc:3,sh:0,pa:0,so:0};save.look=Object.assign({},DEFLOOK,save.look||{});save.own=save.own||{hs:[3],hc:[3],sh:[0],pa:[0],so:[0]};
 const store=()=>{try{localStorage.setItem('goony1',JSON.stringify(save));}catch(e){}};
-let tut=null,frozen=false,W=0,H=0,S=1,D=1,running=false,T=0,shake=0,slow=0;
+let tut=null,frozen=false,pushN=0,jumpN=0,trickN=0,W=0,H=0,S=1,D=1,running=false,T=0,shake=0,slow=0;
 let sw=null,trails=[];const stick={on:false,id:null,ox:0,oy:0,x:0,y:0},btn={on:false,id:null};
 let P,goose=null,texts=[],parts=[],cam={x:f(410),y:f(1100)},line;
 function newLine(){line={pot:0,spots:[],mult:1,rep:{},laps:0};drawPot();}
@@ -254,10 +256,10 @@ const snd={pop(){thud(2400,.07,.5);tone(190,90,.08,'triangle',.3);},land(){thud(
 const pos=e=>[e.clientX,e.clientY];
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(P.bail){if(P.bail.t>.35){spawn();btn.on=false;}else return;}
-  const[x,y]=pos(e),low=y>H*2/3;sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*2/3}; // stick bottom left, jump bottom right, swipe everywhere
+  const[x,y]=pos(e),low=y>H*.75;sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*.75}; // stick bottom left, jump bottom right, swipe everywhere
   if(low&&x<W*.48&&!stick.on){sw=null;stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.x=stick.y=0;}else if(Math.hypot(x-(W-80),y-(H-112))<=68){btn.id=e.pointerId;press();}});  // only the button itself jumps (the drawn circle is 50 wide, a little slack around it)
 cv.addEventListener('pointermove',e=>{if(sw&&e.pointerId===sw.id){const[x,y]=pos(e);sw.lx=x;sw.ly=y;if(!P.air||P.bail){sw.x=x;sw.y=y;sw.fired=false;}else if(!sw.fired&&Math.hypot(x-sw.x,y-sw.y)>24){sw.fired=true;sw.t=T;trails.push({x0:sw.x,y0:sw.y,x1:x,y1:y,t:0,id:sw.id});swipe(x-sw.x,y-sw.y);}else if(sw.fired){const q=trails[trails.length-1];if(q&&q.id===sw.id&&q.t<.12){q.x1=x;q.y1=y;}}return;}if(e.pointerId!==stick.id||!stick.on)return;const[x,y]=pos(e);let dx=x-stick.ox,dy=y-stick.oy,l=Math.hypot(dx,dy);
-  if(l>52){stick.ox=x-dx/l*52;stick.oy=y-dy/l*52;dx=dx/l*52;dy=dy/l*52;}stick.x=dx/52;stick.y=dy/52;});
+  if(l>52){dx=dx/l*52;dy=dy/l*52;} /* the knob stays inside the ring; the ring itself never moves */ stick.x=dx/52;stick.y=dy/52;});
 const up=e=>{if(e.pointerId===stick.id){stick.on=false;stick.id=null;stick.x=stick.y=0;}if(sw&&e.pointerId===sw.id){sw=null;if(P.trick&&P.trick.k==='grab')P.trick.let=true;}if(e.pointerId===btn.id){btn.id=null;release();}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.card'))e.preventDefault();},{passive:false});
@@ -267,26 +269,27 @@ addEventListener('keyup',e=>{if(e.key===' '){release();return;}keys[e.key]=0;kd(
 function press(){if(btn.on||!running||frozen)return;btn.on=true;P.charge=0;} // holding = crouching, bracing for the jump
 const TAP=0; // the jump button is just a jump now; pushing is a press-and-hold on the top two thirds of the screen
 function release(){if(!btn.on)return;btn.on=false;if(!running||frozen||P.bail||P.air)return;ollie();} // let go = the jump, always the one big one
-function ollie(){const k=1,b=1+.07*save.up.board;P.squash=0;snd.pop();
+function ollie(){jumpN++;const k=1,b=1+.07*save.up.board;P.squash=0;snd.pop();
   if(P.grind){endGrind();P.vz=270*b;}else{P.vz=Math.max(0,P.vz)*.6+(CFG.ollieMin+(CFG.ollieMax-CFG.ollieMin)*k)*b;}
   takeoff();P.held=false;puff(P.x,P.y,P.z,5);P.charge=0;}
 function spotAt(x,y){const r=rampAt(x,y);return inPool(x,y)?'pool':inPipe(x,y)?'pipe':r?r.spot:inBox(x,y)?'box':null;}
 function takeoff(spot){P.vert=false;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,690);}
 const isFlip=k=>k==='back'||k==='front';
 function airLeft(){const h=P.z-ground(P.x,P.y);return(P.vz+Math.sqrt(Math.max(0,P.vz*P.vz+2*CFG.gravity*Math.max(0,h))))/CFG.gravity;}
+const kindOf=d=>d==='l'?'kick':d==='f'?'shove':'spin'; // swipe up = kickflip, right = shove-it, left or down = 360
 const begin=(k,dir,a=0,sgn=1)=>{P.trick={k,dir,a,sgn,off:-a,t:0};snd.whoosh();};
 function swipe(dx,dy){ // swipes mean what the arrows say on the screen, whichever way he is facing
-  if(!P.air||P.bail)return;if(tut&&tut.step==='trick'){if(!(Math.abs(dx)>=Math.abs(dy)&&dx>0))return;tutGo('done');}const dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'),t=P.trick; // right = f, left = b, down = r, up = l
+  if(!P.air||P.bail)return;const dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'),t=P.trick; // right = f, left = b, down = r, up = l
   if(t&&P.lastSw&&T-P.lastSw.t<DOUBLE&&!t.big){const was=P.lastSw.dir,gone=t.t,up=(k)=>{const full=TRICKS[k].t,a=k==='spin2'?t.a*.5:Math.min(.3,gone/full*.8);begin(k,dir,a,t.sgn);P.trick.big=true;P.trick.res=t;P.trick.resK=1-t.a;if(k==='spin2')P.trick.off=0;P.lastSw=null;};
     if(was==='f'&&dir==='f')return up('front');if(was==='b'&&dir==='b')return up('back');if(was===dir&&(dir==='l'||dir==='r'))return up('spin2');if(was==='f'&&dir==='b')return up('christ');}
   if(t){P.q={dir,t:T};return;}
-  if(airLeft()<.15)return;P.lastSw={dir,t:T};begin(dir==='f'?'kick':dir==='b'?'shove':'spin',dir,0,dir==='l'?-1:1);}
+  if(airLeft()<.15)return;P.lastSw={dir,t:T};begin(kindOf(dir),dir,0,dir==='b'?-1:1);}
 function trickStep(dt){const t=P.trick;if(!t)return;t.t+=dt;t.off*=Math.exp(-dt*12);
   // thumb still down after the swipe: turn it into a grab
   if(sw&&sw.fired&&T-sw.t>.2&&!t.big&&t.k!=='grab'&&!P.q){P.trick={k:'grab',a:0,sgn:t.sgn,off:0,t:0,res:t,resK:1-t.a};P.lastSw=null;return;}
   if(t.k==='grab'){if(!sw)t.let=true;if(!t.let){t.a=Math.min(1,t.a+dt/.12);P.held2=(P.held2||0)+dt;return;}t.a-=dt/.12;if(t.a>0)return;P.grabPay=(P.grabPay||0)+Math.round(Math.max(0,P.held2||0)*60);P.held2=0;}
   else{t.a+=dt/TRICKS[t.k].t;if(t.a<1)return;}
-  P.done.push(t.k);P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const d=P.q.dir;P.q=null;P.lastSw={dir:d,t:T-.15};begin(d==='f'?'kick':d==='b'?'shove':'spin',d,0,d==='l'?-1:1);}}
+  trickN++;P.done.push(t.k);P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const d=P.q.dir;P.q=null;P.lastSw={dir:d,t:T-.15};begin(kindOf(d),d,0,d==='b'?-1:1);}}
 const trickPay=()=>P.done.reduce((s,k,i)=>s+TRICKS[k].pay*(1+i*.5),0)+(P.grabPay||0);
 const trickA=t=>t?t.a+(t.off||0):0; // what you see
 const left=(t,k)=>t&&t.res&&t.res.k===k&&t.k!=='spin2'?t.resK*Math.exp(-11*t.t):0; // leftover turn from the trick it grew out of
@@ -319,19 +322,21 @@ function step(dt){
     const k=Math.min(1,dt*(P.air?3:14));P.nx=(P.nx||0)+(a-(P.nx||0))*k;P.ny=(P.ny||0)+(b-(P.ny||0))*k;}
   P.squash*=Math.exp(-dt*7);P.pushing=(P.pushing||0)-dt;{const a=Math.atan2(P.vy,P.vx),w=Math.hypot(P.vx,P.vy)>40&&P.lastA!=null?Math.atan2(Math.sin(a-P.lastA),Math.cos(a-P.lastA))/dt:0;P.lastA=a;P.lean=(P.lean||0)+(Math.max(-1,Math.min(1,w/5))-(P.lean||0))*Math.min(1,dt*9);}
   if(P.grind)return grindStep(dt);
-  const sl=Math.hypot(stick.x,stick.y),max=(CFG.cruise+CFG.wheelStep*save.up.wheels)*(1+.03*Math.min(10,line.mult-1));
+  const sl=Math.hypot(stick.x,stick.y),max=WHEELS[Math.min(3,save.up.wheels||0)].mph*MPH; // the wheels you own set your top speed
   let sp=Math.hypot(P.vx,P.vy);
   if(!P.air){
-    if(P.pt==null&&sw&&sw.top&&!btn.on&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y))P.pt=0; // finger held on the top of the screen = keep pushing
-    if(P.pt!=null){P.pt+=dt;P.pc=P.pt;P.pushing=.12;if(P.pt<.38&&sp<max){const d0=sp>15?Math.atan2(P.vy,P.vx):P.head,add=Math.min(max-sp,(22+64*Math.max(0,1-sp/max))*dt/.38);P.vx+=Math.cos(d0)*add;P.vy+=Math.sin(d0)*add;}if(P.pt>=1)P.pt=null;sp=Math.hypot(P.vx,P.vy);} // a tap = one push: the speed comes while the foot is on the ground
+    if(P.pt==null&&sw&&sw.top&&!btn.on&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y)){P.pt=0;pushN++;} // finger held on the top of the screen = keep pushing; every push is counted here
+    if(P.pt!=null){P.pt+=dt;P.pc=P.pt;P.pushing=.12;if(P.pt<.38&&sp<max){const d0=sp>15?Math.atan2(P.vy,P.vx):P.head,add=Math.min(max-sp,MPH*3*dt/.38);P.vx+=Math.cos(d0)*add;P.vy+=Math.sin(d0)*add;}if(P.pt>=1)P.pt=null;sp=Math.hypot(P.vx,P.vy);} // a tap = one push: the speed comes while the foot is on the ground
     if(sl>.25&&!P.lock){const want=Math.atan2(stick.y,stick.x);let cur=sp>15?Math.atan2(P.vy,P.vx):P.head,d=Math.atan2(Math.sin(want-cur),Math.cos(want-cur));
       const m=CFG.turn*dt*(sp<130?1.7:1);cur+=Math.max(-m,Math.min(m,d));
       if(Math.abs(d)>2.2)sp=Math.max(70,sp-420*dt);
       P.vx=Math.cos(cur)*sp;P.vy=Math.sin(cur)*sp;}
-    sp=Math.hypot(P.vx,P.vy);const inT=PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4])));const drag=inT?.07:sp>max?.32:.16;
+    sp=Math.hypot(P.vx,P.vy);const inT=PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4])));
     const e=3,df=(a,b)=>{const q=a-b;return Math.abs(q)>19?0:q/(2*e);};
     const gx=df(ground(P.x+e,P.y),ground(P.x-e,P.y)),gy=df(ground(P.x,P.y+e),ground(P.x,P.y-e)),bowl=inPool(P.x,P.y)||inPipe(P.x,P.y),q=CFG.gravity*(bowl?1.15:.62)/(1+gx*gx+gy*gy); // bowls and half pipes pull harder so you leave them faster
-    {const dg=bowl?0:Math.hypot(gx,gy)>.05?drag*.25:drag;P.vx*=1-dg*dt;P.vy*=1-dg*dt;} // rolling slows him, much less on a downhill
+    {const slope=bowl||inT||Math.hypot(gx,gy)>.05,sp2=Math.hypot(P.vx,P.vy);let loss=0; // each push is +3 mph; rolling loses 0.5 mph a second when not pushing (nothing on a downhill); over the top speed it bleeds off fast
+      if(sp2>max){if(!bowl)loss=sp2*(slope?.08:.32);}else if(!slope&&P.pt==null)loss=MPH*.5;
+      if(loss>0&&sp2>0){const k=Math.max(0,sp2-loss*dt)/sp2;P.vx*=k;P.vy*=k;}}
     P.vx-=gx*q*dt;P.vy-=gy*q*dt;
     if(PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4]))))P.vy+=PARK.tilt[2]*dt; // the middle of the street plaza runs downhill
     if(onStairs(P.x,P.y)){P.vx*=1-1.5*dt;P.vy*=1-1.5*dt;if(P.vy<90)P.vy+=700*dt;P.squash=.25+.2*Math.sin(T*60);}
@@ -365,7 +370,7 @@ function land(h){
   if(P.trick){const t=P.trick,tol=(isFlip(t.k)?.14:.2)+.04*save.up.pads; // did he finish it?
     if(t.k==='grab'){if(t.a>.45+.08*save.up.pads){bail('Let go of the board');return;}P.done.push('grab');P.grabPay=(P.grabPay||0)+Math.round((P.held2||0)*60);P.held2=0;}
     else if(t.a<.12){}else if(t.a<1-tol){bail(TRICKS[t.k].air>2?'Not enough air':'Too late');return;}
-    else{P.done.push(t.k);say('Sketchy',P.x,P.y-70,'#ff9d7a',24);}P.trick=null;}
+    else{trickN++;P.done.push(t.k);say('Sketchy',P.x,P.y-70,'#ff9d7a',24);}P.trick=null;}
   const gapped=STAIRS.some(s=>P.y0<s.y0+10&&P.y>s.y1&&P.x>s.x0-40&&P.x<s.x1+40);let spot=P.from;
   if(gapped){spot='stairs';earn(30,'Cleared the stairs','stairs');}
   if(P.done.length){save.landed=(save.landed||0)+1;const c={};P.done.forEach(k=>c[k]=(c[k]||0)+1);
@@ -465,7 +470,7 @@ function drawBoard(x,y,z,head,flip,pitch,alpha=1){ // flip rolls it, pitch tips 
   const q=(f,s,u)=>{const s2=s*cf-u*sf,u2=s*sf+u*cf,f2=f*cp-u2*sp,u3=f*sp+u2*cp;return pr(tilt([x+f2*ca-s2*sa,y+f2*sa+s2*ca,z+u3]));};
   const out=[];for(let i=0;i<20;i++){const t=i/20*Math.PI*2,c=Math.cos(t),s=Math.sin(t),f=16.4*Math.sign(c)*Math.pow(Math.abs(c),.6);out.push(q(f,4.2*Math.sign(s)*Math.pow(Math.abs(s),.55),Math.abs(f)>11.5?(Math.abs(f)-11.5)*.55:0));}
   g.globalAlpha=alpha;g.fillStyle='#f4ead0';g.strokeStyle='#2b1a2e';g.lineCap='round';
-  const wh=()=>{for(const f of[-9.8,9.8])for(const s of[-3.3,3.3]){const w=q(f,s,-2.8);g.beginPath();g.arc(w[0],w[1],2.2,0,7);g.fillStyle='#fff0c8';g.fill();g.lineWidth=1.2;g.stroke();}};
+  const wh=()=>{for(const f of[-9.8,9.8])for(const s of[-3.3,3.3]){const w=q(f,s,-2.8);g.beginPath();g.arc(w[0],w[1],2.2,0,7);g.fillStyle=WHEELS[Math.min(3,save.up.wheels||0)].c;g.fill();g.lineWidth=1.2;g.stroke();}};
   const top=cf*cp>0;if(top)wh();g.beginPath();out.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=top?'#3a3340':'#e2458f';g.fill();g.lineWidth=1.8;g.stroke();
   if(!top){const a=q(-7.4,0,0),b=q(7.4,0,0);g.strokeStyle='#ffc233';cap(a,b,3);g.strokeStyle='#2b1a2e';wh();}g.globalAlpha=1;}
 /* vector helpers for the skater */
@@ -657,34 +662,30 @@ function edge(x,y,c,s){const t=150,b=H-185;if(x>0&&x<W&&y>60&&y<H)return;const e
   g.save();g.translate(ex,ey);g.save();g.rotate(a);g.fillStyle=c;g.strokeStyle='#2b1a2e';g.lineWidth=4;g.beginPath();g.moveTo(24,0);g.lineTo(6,-12);g.lineTo(6,12);g.closePath();g.stroke();g.fill();g.restore();g.font='15px Marker';g.lineWidth=4;g.strokeStyle='#2b1a2e';g.strokeText(s,0,28);g.fillStyle=c;g.fillText(s,0,28);g.restore();}
 let last=0,acc=0;
 /* ====== HOW TO PLAY: a guided run that pauses until you do each thing ====== */
-const TUTX={ // what each step says, which part of the screen it lights up, whether it needs a Next button, whether the game is paused
- stick:{t:'Use the joystick to move around',s:q=>'Put your left thumb in the glowing area and drag it around. Keep going for a few seconds: '+Math.min(4,Math.floor(q.use))+'/4',hl:'stick'},
- pushinfo:{t:'How pushing works',s:()=>'Press and hold your finger anywhere in the glowing area while he is on the ground. He pushes about once a second and gains a little speed with each push. Let go and he just rolls, slowly losing speed (downhills keep it).',hl:'top',next:1,frz:1},
- push:{t:'Now you try: hold to push',s:q=>'Hold your finger down in the glowing area and let him push 5 times: '+Math.min(5,q.pushes)+'/5',hl:'top'},
- steer:{t:'Now push the joystick around',s:()=>'He is paused. Drag the joystick to steer him, then he keeps going.',hl:'stick',frz:1},
- free:{t:'Now do both!',s:q=>'Hold to push and steer with the joystick. Carve some turns. Pushes: '+Math.min(4,q.pushes-q.base)+'/4, steering: '+Math.min(3,Math.floor(q.steerT))+'/3s',hl:null},
- ready:{t:'Nice riding! Ready to jump?',s:()=>'Hold the JUMP button to crouch, let go to jump. It is always the same full jump. Press Next when you are ready.',hl:'jump',next:1,frz:1},
- jump:{t:'Go for a jump!',s:()=>'Press and hold the JUMP button to crouch, then let go to jump.',hl:'jump'},
- trick:{t:'Swipe right to do a trick!',s:()=>'He is paused in the air. Swipe right anywhere in the glowing area. (Two swipes in a row make bigger tricks, see the Tricks menu.)',hl:'top',frz:1},
- done:{t:'Nice, that is the basics!',s:()=>'Find more swipes in the Tricks menu. Now go ride.',hl:null}};
-function tutRect(k){if(k==='stick')return[8,H*2/3+6,W*.48-14,H/3-14];if(k==='top')return[4,4,W-8,H*2/3-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
-function tutShow(){const t=TUTX[tut.step];$('tutT').textContent=t.t;$('tutS').textContent=t.s(tut);$('tutDone').style.display=tut.step==='done'?'':'none';$('tutNext').style.display=t.next?'':'none';
+const TUTX={ // each step: what it says, which part of the screen it lights up, and whether it pauses the game (pause steps get a Try it button after 5 seconds)
+ stick:{t:'Use the joystick',s:q=>'Drag the joystick around with your left thumb for 2 seconds: '+Math.min(2,q.use).toFixed(1)+'/2',hl:'stick'},
+ pushIntro:{t:'Pushing',s:()=>'Press and hold your finger anywhere in the glowing area while he is on the ground to push. He pushes about once a second and speeds up a bit with each push. Let go and he rolls and slowly slows down.',hl:'top',pause:1},
+ push:{t:'Now you try: push!',s:q=>'Hold your finger in the glowing area. Pushes: '+Math.min(3,pushN-q.pb)+'/3',hl:'top'},
+ jumpIntro:{t:'Jumping',s:()=>'Press and hold the JUMP button to get ready for the jump (he crouches), then let go to ollie.',hl:'jump',pause:1},
+ jump:{t:'Now you try: jump!',s:()=>'Press and hold JUMP, then let go.',hl:'jump'},
+ trickIntro:{t:'Tricks',s:()=>'While you are in the air, swipe anywhere in the glowing area. Swipe up = kickflip, right = shove-it, left or down = 360. Two swipes in a row make bigger tricks.',hl:'top',pause:1},
+ trick:{t:'Now you try: 3 tricks!',s:q=>'Swipe in the air. Tricks: '+Math.min(3,trickN-q.tb)+'/3. Jump again after you land.',hl:'top'},
+ done:{t:'That is the basics!',s:()=>'Check the Tricks menu for the bigger combos. Now go ride.',hl:null}};
+function tutRect(k){if(k==='stick')return[8,H*.75+6,W*.48-14,H/4-14];if(k==='top')return[4,4,W-8,H*.75-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
+function tutShow(){const t=TUTX[tut.step],wait=t.pause&&tut.t<5;$('tutT').textContent=t.t;$('tutS').textContent=t.s(tut)+(wait?'   (Try it in '+Math.ceil(5-tut.t)+')':'');$('tutDone').style.display=tut.step==='done'?'':'none';$('tutNext').style.display=t.pause&&!wait?'':'none';
   const r=tutRect(t.hl),h=$('tutHL');if(r){h.style.left=r[0]+'px';h.style.top=r[1]+'px';h.style.width=r[2]+'px';h.style.height=r[3]+'px';h.style.borderRadius=t.hl==='jump'?'60px':'20px';h.classList.add('on');}else h.classList.remove('on');}
 function tutStart(){audio();$('start').classList.remove('on');spawn();running=true;frozen=false;document.body.classList.add('tuting');$('tut').classList.add('on');
-  tut={step:'stick',pushes:0,prevPt:null,hold:0,steerT:0,t:0,base:0,use:0,key:''};tutShow();}
+  tut={step:'stick',use:0,t:0,key:'',pb:pushN,jb:jumpN,tb:trickN};tutShow();}
 function tutEnd(){tut=null;frozen=false;$('tut').classList.remove('on');document.body.classList.remove('tuting');running=false;quiet();$('start').classList.add('on');}
-function tutGo(k){tut.step=k;tut.hold=0;tut.t=0;frozen=!!TUTX[k].frz;tutShow();}
+function tutGo(k){tut.step=k;tut.t=0;tut.pb=pushN;tut.jb=jumpN;tut.tb=trickN;frozen=!!TUTX[k].pause;tutShow();}
 function tutUpdate(dt){const sl=Math.hypot(stick.x,stick.y);tut.t+=dt;
-  if(P.pt!=null&&tut.prevPt==null)tut.pushes++;tut.prevPt=P.pt;
   switch(tut.step){
-   case'stick':if(stick.on&&sl>.3)tut.use+=dt;if(tut.use>=4)tutGo('pushinfo');break;
-   case'push':if(tut.pushes>=5){tutGo('steer');}break;
-   case'steer':tut.hold=sl>.4?tut.hold+dt:0;if(tut.hold>.4){tut.base=tut.pushes;tut.steerT=0;tutGo('free');}break;
-   case'free':if(sl>.3)tut.steerT+=dt;if(tut.pushes-tut.base>=4&&tut.steerT>=3)tutGo('ready');break;
-   case'jump':if(P.air&&!P.bail)tutGo('trick');break;
-   case'trick':if(!P.air)tutGo('jump');break;}
-  const key=tut.step+'|'+Math.floor(tut.use)+'|'+tut.pushes+'|'+Math.floor(tut.steerT);if(key!==tut.key){tut.key=key;tutShow();}}
-$('tutNext').onclick=()=>{if(!tut)return;if(tut.step==='pushinfo')tutGo('push');else if(tut.step==='ready')tutGo('jump');};
+   case'stick':if(stick.on&&sl>.3)tut.use+=dt;if(tut.use>=2)tutGo('pushIntro');break;
+   case'push':if(pushN-tut.pb>=3)tutGo('jumpIntro');break;
+   case'jump':if(jumpN>tut.jb)tutGo('trickIntro');break;
+   case'trick':if(trickN-tut.tb>=3)tutGo('done');break;}
+  const key=tut.step+'|'+Math.floor(tut.use*10)+'|'+(pushN-tut.pb)+'|'+(trickN-tut.tb)+'|'+(TUTX[tut.step].pause?Math.ceil(Math.max(0,5-tut.t)):0);if(key!==tut.key){tut.key=key;tutShow();}}
+$('tutNext').onclick=()=>{if(!tut)return;const n={pushIntro:'push',jumpIntro:'jump',trickIntro:'trick'}[tut.step];if(n)tutGo(n);};
 $('howBtn').onclick=tutStart;$('tutSkip').onclick=tutEnd;$('tutDone').onclick=tutEnd;
 function tick(dt){T+=dt;slow=Math.max(0,slow-dt);acc+=dt*(slow>0?.35:1);while(acc>=1/120){acc-=1/120;step(1/120);if(goose)gooseStep(1/120);}
   hairStep(dt);for(const t of texts)t.t+=dt;texts=texts.filter(t=>t.t<t.l);for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vz-=700*dt;p.z=Math.max(0,p.z+p.vz*dt);}parts=parts.filter(p=>p.t<p.l);
@@ -695,8 +696,8 @@ function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(tut)tutUpdat
 const AIRN=['','Small','Medium','Big','Huge'];let demoK='kick',demoT=0,demoH=null,demoAuto=0,fromSheet='start';
 const arrow=a=>'<svg viewBox="0 0 34 34" aria-hidden="true"><g transform="rotate('+a+' 17 17)"><path d="M4 12.5h13V5l13 12-13 12v-7.500H4z" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600" stroke-linejoin="round"/></g></svg>';
 const HOLD='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="none" stroke="#2b1a2e" stroke-width="2.600" stroke-dasharray="5 4"/><circle cx="17" cy="17" r="6.500" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600"/></svg>';
-const ICON={f:arrow(0),b:arrow(180),ff:arrow(0)+arrow(0),bb:arrow(180)+arrow(180),fb:arrow(0)+arrow(180),s:arrow(-90)+'<small>or</small>'+arrow(90),ss:arrow(-90)+arrow(-90),h:arrow(0)+HOLD};
-const SAY={f:'Swipe right',b:'Swipe left',ff:'Right twice',bb:'Left twice',fb:'Right, then left',s:'Up or down',ss:'Up twice (or down twice)',h:'Any swipe, then hold'};
+const ICON={u:arrow(-90),f:arrow(0),b:arrow(180),ff:arrow(0)+arrow(0),bb:arrow(180)+arrow(180),fb:arrow(0)+arrow(180),s:arrow(180)+'<small>or</small>'+arrow(90),ss:arrow(-90)+arrow(-90),h:arrow(0)+HOLD};
+const SAY={u:'Swipe up',f:'Swipe right',b:'Swipe left',ff:'Right twice',bb:'Left twice',fb:'Right, then left',s:'Left or down',ss:'Up twice (or down twice)',h:'Any swipe, then hold'};
 function trickList(){$('tlist').innerHTML=Object.keys(TRICKS).map(k=>{const t=TRICKS[k];return'<button class="trk'+(k===demoK?' on':'')+'" data-k="'+k+'"><span class="ar">'+ICON[t.sw]+'</span><span class="nm">'+t.n+' $'+t.pay+(k==='grab'?'+':'')+'<small>'+SAY[t.sw]+'</small></span><span class="airm"><span><div>'+[1,2,3,4].map(i=>'<i class="'+(i<=t.air?'f':'')+'" style="height:'+(i*6)+'px"></i>').join('')+'</div>'+AIRN[t.air]+' air</span></span></button>';}).join('');}
 $('tlist').onclick=e=>{const b=e.target.closest('.trk');if(!b)return;demoK=b.dataset.k;demoT=0;demoAuto=1;document.querySelectorAll('.trk').forEach(q=>q.classList.toggle('on',q===b));};
 document.querySelectorAll('[data-tricks]').forEach(b=>b.onclick=()=>{fromSheet=b.closest('.sheet').id;$(fromSheet).classList.remove('on');trickList();demoT=0;$('tricks').classList.add('on');$('tricks').firstChild.scrollTop=0;});
@@ -713,7 +714,9 @@ function quiet(){if(ac){rollG.gain.value=0;grindG.gain.value=0;}btn.on=false;btn
 function shop(){const b=$('items');b.innerHTML='';const add=(n,d,lv,c,f,own,k2=MAXLV)=>{const e=document.createElement('button');e.className='item';e.disabled=own||save.cash<c;
     e.innerHTML='<span><strong>'+n+'</strong>'+d+(lv==null?'':'<br>'+Array.from({length:k2},(_,i)=>'<i class="bar'+(i<lv?' f':'')+'"></i>').join(''))+'</span><em>'+(own?'Maxed':money(c))+'</em>';e.onclick=()=>{save.cash-=c;f();store();ui();snd.bank();shop();};b.append(e);};
   const h=document.createElement('p');h.className='how';h.textContent='You have '+money(save.cash)+(save.best?'. Best bank: '+money(save.best):'');b.append(h);
-  for(const k in UPS){const l=save.up[k];add(UPS[k].n,UPS[k].d,l,upCost(Math.min(l,maxLv(k)-1)),()=>save.up[k]++,l>=maxLv(k),maxLv(k));}
+  {const lv=Math.min(3,save.up.wheels||0);WHEELS.forEach((w,i)=>{const cost=i?upCost(i-1):0,own=i<=lv,e=document.createElement('button');e.className='item'+(i===lv?' eq':'');e.disabled=own||i!==lv+1||save.cash<cost;
+    e.innerHTML='<i class="sw" style="background:'+w.c+'"></i><span><strong>'+w.n+'</strong>'+w.mph+' mph top speed</span><em>'+(i===lv?'Using':own?'Owned':money(cost))+'</em>';e.onclick=()=>{save.cash-=cost;save.up.wheels=i;store();ui();snd.bank();shop();};b.append(e);});}
+  for(const k in UPS){if(k==='wheels')continue;const l=save.up[k];add(UPS[k].n,UPS[k].d,l,upCost(Math.min(l,maxLv(k)-1)),()=>save.up[k]++,l>=maxLv(k),maxLv(k));}
   add(save.truck?'You are sponsored':'Get sponsored','Everything you bank is doubled',null,TRUCK,()=>save.truck=true,save.truck);}
 function setPark(i){save.map=i;loadPark(MAPS[i]);size();bgImg.src=PARK.img;spawn();cam.x=P.x;cam.y=P.y;store();}
 function mapsMenu(){const L=$('maplist');L.innerHTML='';MAPS.forEach((m,i)=>{const b=document.createElement('button');b.className='mapc'+(save.map===i?' eq':'');b.innerHTML='<img src="thumb'+(i+1)+'.jpg" alt=""><span>'+m.name+'<small>'+(save.map===i?'Playing here':'Tap to play here')+'</small></span>';b.onclick=()=>{if(save.map!==i)setPark(i);$('maps').classList.remove('on');$('start').classList.add('on');};L.append(b);});}
