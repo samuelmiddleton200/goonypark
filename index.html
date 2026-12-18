@@ -355,11 +355,11 @@ function cap(a,b,w){g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0
 function drawBoard(x,y,z,head,flip,pitch,alpha=1){ // flip rolls it, pitch tips it for backflips
   const ca=Math.cos(head),sa=Math.sin(head),cf=Math.cos(flip),sf=Math.sin(flip),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const q=(f,s,u)=>{const s2=s*cf-u*sf,u2=s*sf+u*cf,f2=f*cp-u2*sp,u3=f*sp+u2*cp;return pr(tilt([x+f2*ca-s2*sa,y+f2*sa+s2*ca,z+u3]));};
-  const out=[];for(let i=0;i<20;i++){const t=i/20*Math.PI*2,c=Math.cos(t),s=Math.sin(t),f=20*Math.sign(c)*Math.pow(Math.abs(c),.6);out.push(q(f,5.6*Math.sign(s)*Math.pow(Math.abs(s),.55),Math.abs(f)>14?(Math.abs(f)-14)*.55:0));}
+  const out=[];for(let i=0;i<20;i++){const t=i/20*Math.PI*2,c=Math.cos(t),s=Math.sin(t),f=16.4*Math.sign(c)*Math.pow(Math.abs(c),.6);out.push(q(f,4.2*Math.sign(s)*Math.pow(Math.abs(s),.55),Math.abs(f)>11.5?(Math.abs(f)-11.5)*.55:0));}
   g.globalAlpha=alpha;g.fillStyle='#f4ead0';g.strokeStyle='#2b1a2e';g.lineCap='round';
-  const wh=()=>{for(const f of[-12,12])for(const s of[-4.4,4.4]){const w=q(f,s,-3.4);g.beginPath();g.arc(w[0],w[1],2.7,0,7);g.fillStyle='#fff0c8';g.fill();g.lineWidth=1.2;g.stroke();}};
+  const wh=()=>{for(const f of[-9.8,9.8])for(const s of[-3.3,3.3]){const w=q(f,s,-2.8);g.beginPath();g.arc(w[0],w[1],2.2,0,7);g.fillStyle='#fff0c8';g.fill();g.lineWidth=1.2;g.stroke();}};
   const top=cf*cp>0;if(top)wh();g.beginPath();out.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=top?'#3a3340':'#e2458f';g.fill();g.lineWidth=1.8;g.stroke();
-  if(!top){const a=q(-9,0,0),b=q(9,0,0);g.strokeStyle='#ffc233';cap(a,b,3);g.strokeStyle='#2b1a2e';wh();}g.globalAlpha=1;}
+  if(!top){const a=q(-7.4,0,0),b=q(7.4,0,0);g.strokeStyle='#ffc233';cap(a,b,3);g.strokeStyle='#2b1a2e';wh();}g.globalAlpha=1;}
 /* vector helpers for the skater */
 const V={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],norm:a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l];},cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]};
 const toCam=a=>a[1]*.68+a[2]*.73; // bigger = closer to the viewer
