@@ -116,8 +116,8 @@ const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses
 const WHEELS=[{n:'White wheels',mph:8,c:'#f4f0e6'},{n:'Blue wheels',mph:9.5,c:'#3d8bff'},{n:'Red speed wheels',mph:11,c:'#e23b3b'},{n:'Black wheels',mph:12.5,c:'#26242b'}]; // top speed by wheel set
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
- kick:{n:'Kickflip',t:.40,pay:10,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:10,sw:'f',air:1},spin:{n:'360',t:.56,pay:20,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:15,sw:'h',air:2},
- front:{n:'Front flip',t:.60,pay:40,sw:'ff',air:3},back:{n:'Backflip',t:.60,pay:40,sw:'bb',air:3},spin2:{n:'720',t:.95,pay:60,sw:'ss',air:4},christ:{n:'Christ air',t:.85,pay:80,sw:'fb',air:4}};
+ kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:2,sw:'f',air:1},spin:{n:'360',t:.56,pay:4,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
+ front:{n:'Front flip',t:.60,pay:10,sw:'ff',air:3},back:{n:'Backflip',t:.60,pay:10,sw:'bb',air:3},spin2:{n:'720',t:.95,pay:12,sw:'ss',air:4},christ:{n:'Christ air',t:.85,pay:15,sw:'fb',air:4}};
 const DOUBLE=.4; // seconds you have to make the second swipe
 const UPS={wheels:{n:'Wheels',d:'Faster top speed'},board:{n:'Board',d:'Bigger jumps'},pads:{n:'Pads',d:'Get away with sloppier landings'},style:{n:'Style',d:'Tricks pay 25% more'}};
 const MAXLV=6,maxLv=k=>k==='wheels'?3:MAXLV,TRUCK=25000,upCost=l=>Math.round(60*Math.pow(1.95,l)/5)*5;
@@ -287,7 +287,7 @@ function swipe(dx,dy){ // swipes mean what the arrows say on the screen, whichev
 function trickStep(dt){const t=P.trick;if(!t)return;t.t+=dt;t.off*=Math.exp(-dt*12);
   // thumb still down after the swipe: turn it into a grab
   if(sw&&sw.fired&&T-sw.t>.2&&!t.big&&t.k!=='grab'&&!P.q){P.trick={k:'grab',a:0,sgn:t.sgn,off:0,t:0,res:t,resK:1-t.a};P.lastSw=null;return;}
-  if(t.k==='grab'){if(!sw)t.let=true;if(!t.let){t.a=Math.min(1,t.a+dt/.12);P.held2=(P.held2||0)+dt;return;}t.a-=dt/.12;if(t.a>0)return;P.grabPay=(P.grabPay||0)+Math.round(Math.max(0,P.held2||0)*60);P.held2=0;}
+  if(t.k==='grab'){if(!sw)t.let=true;if(!t.let){t.a=Math.min(1,t.a+dt/.12);P.held2=(P.held2||0)+dt;return;}t.a-=dt/.12;if(t.a>0)return;P.grabPay=(P.grabPay||0)+Math.round(Math.max(0,P.held2||0)*4);P.held2=0;}
   else{t.a+=dt/TRICKS[t.k].t;if(t.a<1)return;}
   trickN++;P.done.push(t.k);P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const d=P.q.dir;P.q=null;P.lastSw={dir:d,t:T-.15};begin(kindOf(d),d,0,d==='b'?-1:1);}}
 const trickPay=()=>P.done.reduce((s,k,i)=>s+TRICKS[k].pay*(1+i*.5),0)+(P.grabPay||0);
