@@ -638,7 +638,7 @@ function demo(dt){ // the real skater doing the trick on a loop
   const keepP=P,keepH=hair,keepG=g,u=demoT/air,a=(demoT-.18)/hold;
   P={x:0,y:0,z:u<1?4*24*u*(1-u):0,vx:200,vy:0,vz:0,head:0,air:u<1,crouch:u>=1?Math.max(0,1-Math.abs((demoT-air)/.5-.5)*2):0,squash:0,lean:0,nx:0,ny:0,trick:u<1&&a>0&&a<1?{k:demoK,a:demoK==='grab'?Math.min(1,a/.2,(1-a)/.2):a,sgn:1,off:0,t:1}:null};
   hair=demoH;g=x;hairStep(Math.min(.03,dt));demoH=hair;
-  const z=D*1.4;g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;const sw2=w*D/z,sh2=h*D/z;g.drawImage(bg,520*2,1750*2,sw2*2,sh2*2,0,0,w*D,h*D);g.setTransform(z,0,0,z,w*D/2,h*D*.92);
+  const z=D*Math.min(h/164,w/125);g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.fillStyle='#efe4cf';g.fillRect(0,0,w*D,h*D);g.setTransform(z,0,0,z,w*D/2,h*D*.9); // blank backdrop; scaled so the whole flip fits
   shadow(0,0,0,P.z,14);fskip=false;bake(drawSkater,P)(1);P=keepP;hair=keepH;g=keepG;}
 function quiet(){if(ac){rollG.gain.value=0;grindG.gain.value=0;}btn.on=false;btn.id=null;sw=null;stick.on=false;stick.id=null;stick.x=stick.y=0;}
 function shop(){const b=$('items');b.innerHTML='';const add=(n,d,lv,c,f,own,k2=MAXLV)=>{const e=document.createElement('button');e.className='item';e.disabled=own||save.cash<c;
@@ -675,7 +675,7 @@ function lookDemo(dt){ // him, turning slowly, wearing whatever is picked
   const x=c.getContext('2d'),keepP=P,keepH=hair,keepG=g;T+=dt;
   P={x:0,y:0,z:0,vx:0,vy:0,vz:0,head:Math.PI/2+Math.sin(T*.7)*1.1,air:false,crouch:0,squash:0,lean:0,nx:0,ny:0,trick:null};
   hair=wardH;g=x;hairStep(Math.min(.03,dt));wardH=hair;
-  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);const z=D*Math.min(2.1,h/118);g.setTransform(z,0,0,z,w*D/2,h*D*.8);
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);const z=D*Math.min(2.1,h/118);g.setTransform(z,0,0,z,w*D/2,h*D*.9);
   shadow(0,0,0,0,16);fskip=false;bake(drawSkater,P)(1);P=keepP;hair=keepH;g=keepG;}
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';audio();};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();if(ac)ac.suspend();}else if(ac)ac.resume();});
