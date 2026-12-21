@@ -263,8 +263,11 @@ const pos=e=>[e.clientX,e.clientY];
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(tut)return; // the how-to is a video: touches do nothing
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(P.bail){if(P.bail.t>.35){spawn();btn.on=false;}else return;}
-  const[x,y]=pos(e),low=y>H*.75;sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*.75}; // stick bottom left, jump bottom right, swipe everywhere
-  if(low&&x<W*.48&&!stick.on){sw=null;stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.x=stick.y=0;}else if(Math.hypot(x-(W-80),y-(H-112))<=68){btn.id=e.pointerId;press();}});  // only the button itself jumps (the drawn circle is 50 wide, a little slack around it)
+  const[x,y]=pos(e),low=y>H*.75,isStick=low&&x<W*.48&&!stick.on,isBtn=!isStick&&Math.hypot(x-(W-80),y-(H-112))<=68;
+  /* each finger does its own job: the stick finger and the jump finger never touch the push/swipe finger (sw) */
+  if(isStick){stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.x=stick.y=0;}
+  else if(isBtn){btn.id=e.pointerId;press();}
+  else if(!(sw&&sw.top&&low))sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*.75};});
 cv.addEventListener('pointermove',e=>{if(sw&&e.pointerId===sw.id){const[x,y]=pos(e);sw.lx=x;sw.ly=y;if(!P.air||P.bail){sw.x=x;sw.y=y;sw.fired=false;}else if(!sw.fired&&Math.hypot(x-sw.x,y-sw.y)>24){sw.fired=true;sw.t=T;trails.push({x0:sw.x,y0:sw.y,x1:x,y1:y,t:0,id:sw.id});swipe(x-sw.x,y-sw.y);}else if(sw.fired){const q=trails[trails.length-1];if(q&&q.id===sw.id&&q.t<.12){q.x1=x;q.y1=y;}}return;}if(e.pointerId!==stick.id||!stick.on)return;const[x,y]=pos(e);let dx=x-stick.ox,dy=y-stick.oy,l=Math.hypot(dx,dy);
   if(l>52){dx=dx/l*52;dy=dy/l*52;} /* the knob stays inside the ring; the ring itself never moves */ stick.x=dx/52;stick.y=dy/52;});
 const up=e=>{if(e.pointerId===stick.id){stick.on=false;stick.id=null;stick.x=stick.y=0;}if(sw&&e.pointerId===sw.id){sw=null;if(P.trick&&P.trick.k==='grab')P.trick.let=true;}if(e.pointerId===btn.id){btn.id=null;release();}};
