@@ -118,6 +118,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 const PLAYER=1.15; // skater size
 const ZOOM=.5; // camera: bigger = closer
 const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses 1 mph a second
+const eqW=()=>{const o=Math.min(3,save.up.wheels||0);return save.wheel==null?o:Math.min(save.wheel,o)}; // the wheel set you have on (any one you own)
 const WHEELS=[{n:'Standard White',a:'75A',mph:10,c:'#f4f0e6'},{n:'All Terrain',a:'88A',mph:12,c:'#3d8bff'},{n:'Spitfires',a:'96A',mph:15,c:'#e23b3b'},{n:'Pro-Formula',a:'83B',mph:17,c:'#26242b'}]; // top speed by wheel set
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
@@ -332,11 +333,11 @@ function step(dt){
     const k=Math.min(1,dt*(P.air?3:14));P.nx=(P.nx||0)+(a-(P.nx||0))*k;P.ny=(P.ny||0)+(b-(P.ny||0))*k;}
   P.squash*=Math.exp(-dt*7);P.pushing=(P.pushing||0)-dt;{const a=Math.atan2(P.vy,P.vx),w=Math.hypot(P.vx,P.vy)>40&&P.lastA!=null?Math.atan2(Math.sin(a-P.lastA),Math.cos(a-P.lastA))/dt:0;P.lastA=a;P.lean=(P.lean||0)+(Math.max(-1,Math.min(1,w/5))-(P.lean||0))*Math.min(1,dt*9);}
   if(P.grind)return grindStep(dt);
-  const sl=Math.hypot(stick.x,stick.y),max=WHEELS[Math.min(3,save.up.wheels||0)].mph*MPH; // the wheels you own set your top speed
+  const sl=Math.hypot(stick.x,stick.y),max=WHEELS[eqW()].mph*MPH; // the wheels you own set your top speed
   let sp=Math.hypot(P.vx,P.vy);
   if(!P.air){
     if(P.pt==null&&sw&&sw.top&&!btn.on&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y)){P.pt=0;pushN++;} // finger held on the top of the screen = keep pushing; every push is counted here
-    if(P.pt!=null){P.pt+=dt;P.pc=P.pt;P.pushing=.12;if(P.pt<.38&&sp<max){const d0=sp>15?Math.atan2(P.vy,P.vx):P.head,add=Math.min(max-sp,MPH*3*dt/.38);P.vx+=Math.cos(d0)*add;P.vy+=Math.sin(d0)*add;}if(P.pt>=1)P.pt=null;sp=Math.hypot(P.vx,P.vy);} // a tap = one push: the speed comes while the foot is on the ground
+    if(P.pt!=null){P.pt+=dt;P.pc=P.pt;P.pushing=.12;if(P.pt<.38&&sp<max){const d0=sp>15?Math.atan2(P.vy,P.vx):P.head,add=Math.min(max-sp,MPH*4*dt/.38);P.vx+=Math.cos(d0)*add;P.vy+=Math.sin(d0)*add;}if(P.pt>=1)P.pt=null;sp=Math.hypot(P.vx,P.vy);} // a tap = one push: the speed comes while the foot is on the ground
     if(sl>.25&&!P.lock){const want=Math.atan2(stick.y,stick.x);let cur=sp>15?Math.atan2(P.vy,P.vx):P.head,d=Math.atan2(Math.sin(want-cur),Math.cos(want-cur));
       const m=CFG.turn*dt*(sp<130?1.7:1);cur+=Math.max(-m,Math.min(m,d));
       if(Math.abs(d)>2.2)sp=Math.max(70,sp-420*dt);
@@ -369,7 +370,7 @@ function move(dt){
   if(!P.air){const bz=z0+(P.vz-CFG.gravity*dt)*dt;
     if(h<bz-.22||h<z0-12){ // ground dropped away: we are flying
       const pipe=P.vz>110&&VERTS.find(v=>v.f(P.x,P.y)&&(v.d>0?P.x<v.x+7:P.x>v.x-7)&&P.vx*v.d<0);
-      if(pipe){P.vz=Math.max(P.vz*1.25,400+30*save.up.wheels);P.x=pipe.x+pipe.d*2;P.vx=pipe.d*8;P.vy*=.12;P.z=pipe.z;takeoff(pipe.s);P.vert=true;snd.pop();}
+      if(pipe){P.vz=Math.max(P.vz*1.25,400+30*eqW());P.x=pipe.x+pipe.d*2;P.vx=pipe.d*8;P.vy*=.12;P.z=pipe.z;takeoff(pipe.s);P.vert=true;snd.pop();}
       else{const was=spotAt(P.x-P.vx*.04,P.y-P.vy*.04);if(was==='pool'&&P.vz>130){P.vz=Math.min(560,P.vz*1.1);P.vx*=.6;P.vy*=.6;snd.pop();}
         if(was==='box'&&P.vz>60)P.vz=P.vz*1.9+70;if((was==='bank'||was==='corner')&&P.vz>90)P.vz=Math.min(340,P.vz*1.5);P.z=bz;takeoff(was);}
     }else{P.vz+=((h-z0)/dt-P.vz)*Math.min(1,dt*60);P.z=h;}
@@ -480,7 +481,7 @@ function drawBoard(x,y,z,head,flip,pitch,alpha=1){ // flip rolls it, pitch tips 
   const q=(f,s,u)=>{const s2=s*cf-u*sf,u2=s*sf+u*cf,f2=f*cp-u2*sp,u3=f*sp+u2*cp;return pr(tilt([x+f2*ca-s2*sa,y+f2*sa+s2*ca,z+u3]));};
   const out=[];for(let i=0;i<20;i++){const t=i/20*Math.PI*2,c=Math.cos(t),s=Math.sin(t),f=16.4*Math.sign(c)*Math.pow(Math.abs(c),.6);out.push(q(f,4.2*Math.sign(s)*Math.pow(Math.abs(s),.55),Math.abs(f)>11.5?(Math.abs(f)-11.5)*.55:0));}
   g.globalAlpha=alpha;g.fillStyle='#f4ead0';g.strokeStyle='#2b1a2e';g.lineCap='round';
-  const wh=()=>{for(const f of[-9.8,9.8])for(const s of[-3.3,3.3]){const w=q(f,s,-2.8);g.beginPath();g.arc(w[0],w[1],2.2,0,7);g.fillStyle=WHEELS[Math.min(3,save.up.wheels||0)].c;g.fill();g.lineWidth=1.2;g.stroke();}};
+  const wh=()=>{for(const f of[-9.8,9.8])for(const s of[-3.3,3.3]){const w=q(f,s,-2.8);g.beginPath();g.arc(w[0],w[1],2.2,0,7);g.fillStyle=WHEELS[eqW()].c;g.fill();g.lineWidth=1.2;g.stroke();}};
   const top=cf*cp>0;if(top)wh();g.beginPath();out.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=top?'#3a3340':'#e2458f';g.fill();g.lineWidth=1.8;g.stroke();
   if(!top){const a=q(-7.4,0,0),b=q(7.4,0,0);g.strokeStyle='#ffc233';cap(a,b,3);g.strokeStyle='#2b1a2e';wh();}g.globalAlpha=1;}
 /* vector helpers for the skater */
@@ -723,8 +724,8 @@ function quiet(){if(ac){rollG.gain.value=0;grindG.gain.value=0;}btn.on=false;btn
 function shop(){const b=$('items');b.innerHTML='';const add=(n,d,lv,c,f,own,k2=MAXLV)=>{const e=document.createElement('button');e.className='item';e.disabled=own||save.cash<c;
     e.innerHTML='<span><strong>'+n+'</strong>'+d+(lv==null?'':'<br>'+Array.from({length:k2},(_,i)=>'<i class="bar'+(i<lv?' f':'')+'"></i>').join(''))+'</span><em>'+(own?'Maxed':money(c))+'</em>';e.onclick=()=>{save.cash-=c;f();store();ui();snd.bank();shop();};b.append(e);};
   const h=document.createElement('p');h.className='how';h.textContent='You have '+money(save.cash)+(save.best?'. Best bank: '+money(save.best):'');b.append(h);
-  {const lv=Math.min(3,save.up.wheels||0),row=document.createElement('div');row.className='wrow';WHEELS.forEach((w,i)=>{const cost=i?upCost(i-1):0,own=i<=lv,e=document.createElement('button');e.className='wbox'+(i===lv?' eq':'');e.disabled=own||i!==lv+1||save.cash<cost;
-    e.innerHTML='<i class="sw" style="background:'+w.c+'"></i><b>'+w.n+'</b><small>'+w.a+' &middot; '+w.mph+' mph</small><em>'+(i===lv?'Using':own?'Owned':money(cost))+'</em>';e.onclick=()=>{save.cash-=cost;save.up.wheels=i;store();ui();snd.bank();shop();};row.append(e);});b.append(row);}
+  {const lv=Math.min(3,save.up.wheels||0),on=eqW(),row=document.createElement('div');row.className='wrow';WHEELS.forEach((w,i)=>{const cost=i?upCost(i-1):0,own=i<=lv,e=document.createElement('button');e.className='wbox'+(i===on?' eq':'');e.disabled=i===on||(!own&&(i!==lv+1||save.cash<cost));
+    e.innerHTML='<i class="sw" style="background:'+w.c+'"></i><b>'+w.n+'</b><small>'+w.a+' &middot; '+w.mph+' mph</small><em>'+(i===on?'On':own?'Put on':money(cost))+'</em>';e.onclick=()=>{if(!own){save.cash-=cost;save.up.wheels=i;}save.wheel=i;store();ui();snd.bank();shop();};row.append(e);});b.append(row);}
   for(const k in UPS){if(k==='wheels')continue;const l=save.up[k];add(UPS[k].n,UPS[k].d,l,upCost(Math.min(l,maxLv(k)-1)),()=>save.up[k]++,l>=maxLv(k),maxLv(k));}
 }
 function setPark(i){save.map=i;loadPark(MAPS[i]);size();bgImg.src=PARK.img;spawn();cam.x=P.x;cam.y=P.y;store();}
