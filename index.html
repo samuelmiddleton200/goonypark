@@ -152,7 +152,7 @@ const boxH=(x,y)=>{const b=boxAt(x,y);return b?b.z*Math.min(1,(1-boxU(b,x,y))/(1
 const inWave=()=>false,inCouch=()=>false;
 function ground(x,y){ // surface height at a spot on the ground
   const pl=poolAt(x,y);if(pl){let d=1e9;const P2=pl.p;for(let i=0,j=P2.length-1;i<P2.length;j=i++)d=Math.min(d,segD(x,y,P2[i],P2[j]));const e=Math.min(1,d/85);return -90*(1-(1-e)*(1-e));}
-  let pp=pipeAt(x,y);if(pp&&pp.ty!=null&&x>=pp.l&&x<=pp.r&&y<pp.y0+(pp.ty-pp.y0)*Math.min(1,Math.min(x-pp.l,pp.r-x)/pp.w))pp=null; // back edge of the walls curves in toward the floor
+  let pp=pipeAt(x,y);if(pp&&pp.ty!=null&&x>=pp.l&&x<=pp.r){const bu=Math.min(1,Math.min(x-pp.l,pp.r-x)/(pp.tw||pp.w)),bf=pp.tw?Math.sqrt(1-(1-bu)*(1-bu)):bu;if(y<pp.y0+(pp.ty-pp.y0)*bf)pp=null;} // back edge of the walls curves in toward the floor
   if(pp){if(x<pp.l||x>pp.r)return pp.h;const u=Math.min(1,Math.min(x-pp.l,pp.r-x)/pp.w);let hh=pp.h*(1-Math.sqrt(Math.max(0,1-(1-u)*(1-u)))); // round transition: straight up at the lip, flat on the floor
     if(pp.hump){const d=Math.abs(x-pp.hump[0]);if(d<pp.hump[1])hh=Math.max(hh,pp.hump[2]*Math.pow(1-d/pp.hump[1],.8));}return hh;}
   const rp=rampAt(x,y);if(rp)return rampH(rp,x,y);
@@ -193,7 +193,7 @@ const MAPS=[
   [[[215,887],[294,837]],20,'slant','Slant rail',1],[[[509,992],[597,927]],20,'slant','Slant rail',1],[[[88,916],[159,943]],36,'rail','Handrail'],[[[700,931],[768,913]],36,'rail','Handrail']],
  spot:[415,770],lim:[40,790,66,1168],spawn:[380,1160],goose:[[330,1162],[700,1162],[430,775],[420,500],[720,440]],vq:[0]},
 {name:'Neon night park',img:'map3.jpg',pools:[],
- pipes:[[566,82,800,252,80,34,39,null,147],[72,1018,332,1138,70,36,55,null,1062]],
+ pipes:[[566,82,800,252,80,34,39,null,150,83],[72,1018,332,1138,70,36,55,null,1062]],
  ramps:[
   {b:[72,895,172,1082],dir:'W',h:70,deck:40,curve:1,spot:'quarter'}, /* 0 bottom-left quarter wall (long wall north of half pipe 2) */
   {b:[692,975,760,1138],dir:'E',h:75,deck:14,curve:1,spot:'quarter'}, /* 1 bottom-right curved quarter pipe */
@@ -210,13 +210,13 @@ const MAPS=[
  stairs:[[232,338,330,405],[381,452,466,528],[275,668,336,738],[378,775,470,872],[655,815,745,872]],
  ledges:[[408,124,500,124,9,24,'ledge'],[372,452,372,528,9,40,'hubba'],[474,452,474,528,9,40,'hubba'],[368,775,368,870,9,40,'hubba'],[478,775,478,870,9,40,'hubba'],[773,656,773,710,10,34,'ledge'],[645,822,700,794,10,36,'hubba'],[34,530,333,530,10,28,'ledge']],
  fixed:[[320,89,356,89,8,30],[540,88,540.3,88,12,36],[712,886,792,870,10,36]],
- rails:[[[[457,233],[443,273],[467,303],[520,320],[580,333],[613,357],[630,387],[620,417],[600,433]],36,'curve','Neon rail',1],[[[704,330],[665,527]],36,'rail','Handrail'],[[[739,330],[697,541]],36,'rail','Handrail'],[[[488,675],[618,574]],36,'rail','Handrail'],[[[598,750],[600,725],[620,700],[655,682],[690,676]],30,'curve','Neon arch',1],
+ rails:[[[[459,234],[450,243],[447,258],[449,273],[455,286],[465,298],[480,306],[498,313],[518,316],[543,316],[560,316],[575,320],[590,328],[605,338],[615,348],[621,360],[623,375],[620,390],[613,405],[603,414],[596,420],[596,425]],36,'curve','Neon rail',1],[[[701,328],[706,338],[711,361],[711,395],[709,432],[664,510],[663,528]],36,'rail','Handrail',1],[[[736,328],[740,338],[744,361],[744,395],[744,435],[697,520],[696,541]],36,'rail','Handrail',1],[[[488,675],[618,574]],36,'rail','Handrail'],[[[598,750],[600,725],[620,700],[655,682],[690,676]],30,'curve','Neon arch',1],
   [[[462,1008],[585,927]],28,'slant','Slant rail',1],[[[497,1035],[617,958]],28,'slant','Slant rail',1],[[[243,413],[355,320]],30,'rail','Handrail'],[[[422,447],[422,535]],40,'rail','Handrail'],[[[422,777],[422,880]],40,'rail','Handrail'],[[[262,700],[360,630]],30,'rail','Handrail']],
  spot:[405,985],lim:[36,796,84,1195],fenceB:[30,1175,802,1235],spawn:[415,1105],goose:[[415,700],[300,1000]],vq:[0]}];
 function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push({id:++n,kind,name,x:f(x),y:f(y)});return n;};
   POOLS=M.pools.map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return{p,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};});
   POOLS.forEach((q,i)=>obj('pool','Bowl '+(i+1),(q.b[0]+q.b[2])/2/F,(q.b[1]+q.b[3])/2/F));
-  PIPES=M.pipes.map(([x0,y0,x1,y1,h,dk,w,hump,ty],i)=>({ty:ty&&f(ty),x0:f(x0),y0:f(y0)+h*K,x1:f(x1),y1:f(y1),h,l:f(x0+dk),r:f(x1-dk),w:f(w),hump:hump&&[f(hump[0]),f(hump[1]),hump[2]],id:obj('pipe','Half pipe '+(i+1),(x0+x1)/2,(y0+y1)/2)}));
+  PIPES=M.pipes.map(([x0,y0,x1,y1,h,dk,w,hump,ty,tw],i)=>({ty:ty&&f(ty),tw:tw&&f(tw),x0:f(x0),y0:f(y0)+h*K,x1:f(x1),y1:f(y1),h,l:f(x0+dk),r:f(x1-dk),w:f(w),hump:hump&&[f(hump[0]),f(hump[1]),hump[2]],id:obj('pipe','Half pipe '+(i+1),(x0+x1)/2,(y0+y1)/2)}));
   RAMPS=M.ramps.map(q=>q.base?edgeRamp(q):q).map(q=>{if(q.sk){const A=q.A.map(f),B=q.B.map(f),dx=B[0]-A[0],dy=B[1]-A[1],ex=q.ex,ey=q.ey,hw=f(q.w)/2,det=ex*dy-ey*dx,al=(x,y)=>((x-A[0])*dy-(y-A[1])*dx)/det,be=(x,y)=>(ex*(y-A[1])-ey*(x-A[0]))/det,c=[[A[0]-ex*hw,A[1]-ey*hw],[A[0]+ex*hw,A[1]+ey*hw],[B[0]+ex*hw,B[1]+ey*hw],[B[0]-ex*hw,B[1]-ey*hw]],xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);
     return{...q,A,B,beta:be,deck:0,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys),ins:(x,y)=>{const b=be(x,y);return b>=0&&b<=1&&Math.abs(al(x,y))<=hw;}};}
     if(q.A){const A=q.A.map(f),B=q.B.map(f),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,hw=f(q.w)/2,c=[[A[0]-uy*hw,A[1]+ux*hw],[A[0]+uy*hw,A[1]-ux*hw],[B[0]+uy*hw,B[1]-ux*hw],[B[0]-uy*hw,B[1]+ux*hw]],xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);
