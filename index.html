@@ -104,7 +104,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 <p class="how"><b>Left thumb:</b> drag to steer.</p>
 <p class="how"><b>Hold the top of the screen</b> to push. <b>Right thumb:</b> press and hold to crouch, let go to jump.</p>
 <p class="how"><b>In the air:</b> swipe anywhere on the screen to do tricks.</p>
-<p class="how"><b>Your money isn't safe</b> until you ride through the BANK circle. Every new spot you hit adds to your multiplier. Bail and you lose it.</p>
+<p class="how"><b>Your money isn't safe</b> until you ride through the BANK circle. Every new kind of trick in a row adds +0.5 to your multiplier. Bail and you lose it.</p>
 <button class="go red" id="go">Drop in</button><button class="go blk" data-tricks>Tricks</button><button class="go wood" id="upg">Upgrades</button><button class="go wht" id="wardBtn">Shop</button><button class="go grn" id="mapsBtn">Maps</button></div></div>
 <div class="sheet" id="tricks"><div class="card"><h2>Tricks</h2><canvas id="demo"></canvas>
 <p class="how" id="tnote">Jump, then swipe anywhere. The arrows are swipe directions on your screen.</p><div id="tlist"></div><button class="go" id="tback">Back</button></div></div>
@@ -245,7 +245,7 @@ const store=()=>{try{localStorage.setItem('goony1',JSON.stringify(save));}catch(
 let tut=null,frozen=false,pushN=0,jumpN=0,trickN=0,W=0,H=0,S=1,D=1,running=false,T=0,shake=0,slow=0;
 let sw=null,trails=[];const stick={on:false,id:null,ox:0,oy:0,x:0,y:0},btn={on:false,id:null};
 let P,goose=null,texts=[],parts=[],cam={x:f(410),y:f(1100)},line;
-function newLine(){line={pot:0,spots:[],mult:1,rep:{},laps:0};drawPot();}
+function newLine(){line={pot:0,types:[],mult:1,rep:{},laps:0};drawPot();}
 function spawn(){P={x:f(PARK.spawn[0]),y:f(PARK.spawn[1]),z:0,vx:0,vy:-190,vz:0,air:false,airT:0,head:-Math.PI/2,crouch:0,charge:0,trick:null,done:[],grind:null,grindD:0,grindCd:0,from:null,y0:0,lock:0,push:0,bail:null,squash:0,bankCd:0};goose=null;newLine();}
 function size(){W=innerWidth;H=innerHeight;D=Math.min(2.5,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;S=Math.max(W/512,H/768)*ZOOM*((PARK&&PARK.zm)||1);if(tut)tutShow();}
 addEventListener('resize',size);size();
@@ -301,7 +301,7 @@ function trickStep(dt){const t=P.trick;if(!t)return;t.t+=dt;t.off*=Math.exp(-dt*
   if(t.k==='grab'){if(!sw)t.let=true;if(!t.let){t.a=Math.min(1,t.a+dt/.12);P.held2=(P.held2||0)+dt;return;}t.a-=dt/.12;if(t.a>0)return;P.grabPay=(P.grabPay||0)+Math.round(Math.max(0,P.held2||0)*4);P.held2=0;}
   else{t.a+=dt/TRICKS[t.k].t;if(t.a<1)return;}
   trickN++;P.done.push(t.k);P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const d=P.q.dir;P.q=null;P.lastSw={dir:d,t:T-.15};begin(kindOf(d),d,0,d==='b'?-1:1);}}
-const trickPay=()=>P.done.reduce((s,k,i)=>s+TRICKS[k].pay*(1+i*.5),0)+(P.grabPay||0);
+const trickPay=()=>P.done.reduce((s,k)=>s+TRICKS[k].pay,0)+(P.grabPay||0); // just the sum of what the tricks pay. The only multiplier is the chain one (each new kind of trick, +0.5)
 const trickA=t=>t?t.a+(t.off||0):0; // what you see
 const left=(t,k)=>t&&t.res&&t.res.k===k&&t.k!=='spin2'?t.resK*Math.exp(-11*t.t):0; // leftover turn from the trick it grew out of
 const spinOf=t=>!t?0:t.k==='spin'?trickA(t)*6.2832*t.sgn:t.k==='spin2'?trickA(t)*12.566*t.sgn:-left(t,'spin')*6.2832*t.res?.sgn||0;
@@ -309,14 +309,14 @@ const flipOf=t=>t&&isFlip(t.k)?trickA(t)*Math.PI*(t.k==='back'?2:-2):0;
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},outA=t=>t.k==='grab'?smooth(t.a):smooth(Math.min(t.a/.22,(1-t.a)/.22));
 /* ====== MONEY ====== */
 const money=n=>'$'+Math.round(n).toLocaleString('en-US');
-function earn(n,label,spot){
+const fx=n=>Number.isInteger(n)?''+n:n.toFixed(1);
+function earn(n,label,spot,kinds){
   n*=1+.25*save.up.style;const key=(spot||'flat')+label;const r=line.rep[key]=(line.rep[key]||0)+1;n=Math.max(1,Math.round(n*Math.pow(.65,r-1)));
-  line.pot+=n;say(label+'  +'+money(n),P.x,P.y-P.z-78,'#fff3d9',24);snd.cash(line.spots.length);
-  if(spot&&!line.spots.includes(spot)){line.spots.push(spot);line.mult++;say(SPOTN[spot]+'!  x'+line.mult,P.x,P.y-P.z-112,'#ffc233',34);
-    if(line.spots.length===SPOTS.length){line.spots=[];line.rep={};line.laps++;line.pot+=150;say('Whole park! +$150',P.x,P.y-P.z-150,'#ff7ab8',38);}
-    }
+  line.pot+=n;say(label+'  +'+money(n),P.x,P.y-P.z-78,'#fff3d9',24);snd.cash(line.types.length);
+  for(const k of new Set(kinds||[])){if(line.types.includes(k))continue; /* a new kind of trick in this chain: +0.5 (the first kind is x1) */
+    if(line.types.length)line.mult+=.5;line.types.push(k);if(line.types.length>1)say('New trick!  x'+fx(line.mult),P.x,P.y-P.z-112,'#ffc233',34);}
   drawPot();}
-function drawPot(){const p=$('pot');p.classList.toggle('on',line.pot>0);if(line.pot>0)p.innerHTML=money(line.pot)+' <b>x'+line.mult+'</b><small>Bank '+money(line.pot*line.mult)+' at the BANK circle</small>';ui();}
+function drawPot(){const p=$('pot');p.classList.toggle('on',line.pot>0);if(line.pot>0)p.innerHTML=money(line.pot)+' <b>x'+fx(line.mult)+'</b><small>Bank '+money(line.pot*line.mult)+' at the BANK circle</small>';ui();}
 function bank(){if(line.pot<=0)return;const v=line.pot*line.mult;save.cash+=v;const rec=v>save.best;save.best=Math.max(save.best,v);store();
   say('Banked '+money(v)+'!',P.x,P.y-110,'#ffc233',42,2);if(rec&&v>100)say('New best',P.x,P.y-155,'#ff7ab8',30,2);snd.bank();
   for(let i=0;i<26;i++)parts.push({x:P.x,y:P.y,z:40,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*160,vz:200+Math.random()*260,t:0,l:1.1,c:i%2?'#ffc233':'#7ddf8a',s:5,g:1});
@@ -336,7 +336,7 @@ function step(dt){
   const sl=Math.hypot(stick.x,stick.y),max=WHEELS[eqW()].mph*MPH; // the wheels you own set your top speed
   let sp=Math.hypot(P.vx,P.vy);
   if(!P.air){
-    if(P.pt==null&&sw&&sw.top&&!btn.on&&!inPool(P.x,P.y)&&!inPipe(P.x,P.y)&&!inQuarter(P.x,P.y)){P.pt=0;pushN++;} // finger held on the top of the screen = keep pushing; every push is counted here
+    if(P.pt==null&&sw&&sw.top&&!btn.on){P.pt=0;pushN++;} // finger held on the top of the screen = keep pushing; every push is counted here
     if(P.pt!=null){P.pt+=dt;P.pc=P.pt;P.pushing=.12;if(P.pt<.38&&sp<max){const d0=sp>15?Math.atan2(P.vy,P.vx):P.head,add=Math.min(max-sp,MPH*4*dt/.38);P.vx+=Math.cos(d0)*add;P.vy+=Math.sin(d0)*add;}if(P.pt>=1)P.pt=null;sp=Math.hypot(P.vx,P.vy);} // a tap = one push: the speed comes while the foot is on the ground
     if(sl>.25&&!P.lock){const want=Math.atan2(stick.y,stick.x);let cur=sp>15?Math.atan2(P.vy,P.vx):P.head,d=Math.atan2(Math.sin(want-cur),Math.cos(want-cur));
       const m=CFG.turn*dt*(sp<130?1.7:1);cur+=Math.max(-m,Math.min(m,d));
@@ -386,7 +386,7 @@ function land(h){
   if(gapped){spot='stairs';earn(30,'Cleared the stairs','stairs');}
   if(P.done.length){save.landed=(save.landed||0)+1;const c={};P.done.forEach(k=>c[k]=(c[k]||0)+1);
     const nm=Object.keys(c).map(k=>(['','','Double ','Triple ','Quad '][Math.min(4,c[k])]||'')+TRICKS[k].n).join(' + ');
-    const v=trickPay();earn(v,nm,cx?'couch':spot);}
+    const v=trickPay();earn(v,nm,cx?'couch':spot,P.done);}
   else if(a>.6&&spot&&!gapped)earn(6,'Air',spot);
   if(goose&&goose.hop){goose.hop=false;earn(25,'Goose hop',null);}
   if(cx){P.vz=470+25*save.up.board;takeoff('couch');snd.boing();puff(P.x,P.y,P.z,8,'#f0cf7a');P.squash=.6;return;}
@@ -403,7 +403,7 @@ function tryGrind(){
     if(off<27&&P.z>rz-16&&P.z<rz+24&&Math.abs(al)>sp*.55&&sp>60){
       if((al>0&&d>L-15)||(al<0&&d<15))continue;
       if(P.trick){const t=P.trick,tol=.22+.045*save.up.pads;if(t.k==='grab'?t.a>.5:t.a>.15&&t.a<1-tol){bail('Finish the trick first');return;}}
-      if(P.done.length){earn(trickPay()*1.5,TRICKS[P.done[0]].n+' in',r.spot);}
+      if(P.done.length){earn(trickPay(),TRICKS[P.done[0]].n+' in',r.spot,P.done.slice());}
       P.grind={r,d:Math.max(0,Math.min(L,d)),L,ux,uy,dir:Math.sign(al),v:Math.max(sp,198)};P.grindD=0;P.air=false;P.trick=null;P.done=[];P.vz=0;P.charge=0;thud(3000,.08,.5);shake=2;return;}}
 }
 function grindStep(dt){const q=P.grind;q.d+=q.dir*q.v*dt;P.grindD+=q.v*dt;const k=Math.max(0,Math.min(1,q.d/q.L)),r=q.r;
