@@ -216,8 +216,8 @@ function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push(
   STAIRS=M.stairs.map((a,i)=>({x0:f(a[0]),y0:f(a[1]),x1:f(a[2]),y1:f(a[3]),id:obj('stairs','Stairs '+(i+1),(a[0]+a[2])/2,(a[1]+a[3])/2)}));
   const WALLS=(M.walls||[]).map(([ax,ay,bx,by,r,z])=>[f(ax),f(ay)+z*K,f(bx),f(by)+z*K,f(r),z]);
   SOLIDS=LEDGES.map(l=>[l.a[0],l.a[1],l.b[0],l.b[1],l.r,l.z]).concat(FIXED,WALLS);
-  VERTS=[];PIPES.forEach(q=>{VERTS.push({x:q.l,d:1,f:(x,y)=>inR(q,x,y),z:q.h,s:'pipe'},{x:q.r,d:-1,f:(x,y)=>inR(q,x,y),z:q.h,s:'pipe'});});
-  for(const i of M.vq||[]){const q=RAMPS[i];VERTS.push({x:q.x0+q.deck,d:1,f:(x,y)=>inR(q,x,y),z:q.h,s:'quarter'});}
+  VERTS=[];PIPES.forEach(q=>{VERTS.push({x:q.l,d:1,f:(x,y)=>inR(q,x,y),z:q.h,s:'pipe',q},{x:q.r,d:-1,f:(x,y)=>inR(q,x,y),z:q.h,s:'pipe',q});});
+  for(const i of M.vq||[]){const q=RAMPS[i];VERTS.push({x:q.x0+q.deck,d:1,f:(x,y)=>inR(q,x,y),z:q.h,s:'quarter',q});}
   RAILS=[];legs=[];
   const addRail=(pts,z,spot,nm,solid)=>{const id=obj('rail',nm,(pts[0][0]+pts[pts.length-1][0])/2,(pts[0][1]+pts[pts.length-1][1])/2);for(let i=1;i<pts.length;i++){const r={spot,n:nm,id,a:PR(pts[i-1][0],pts[i-1][1],z),b:PR(pts[i][0],pts[i][1],z)};RAILS.push(r);if(i>1){RAILS[RAILS.length-2].next=r;r.prev=RAILS[RAILS.length-2];}if(solid)legs.push([r.a[0],r.a[1],r.b[0],r.b[1],8,Math.min(z,26)]);}};
   for(const r of M.rails)addRail(...r);
@@ -280,11 +280,14 @@ addEventListener('keyup',e=>{if(e.key===' '){release();return;}keys[e.key]=0;kd(
 function press(){if(btn.on||!running||frozen)return;btn.on=true;P.charge=0;} // holding = crouching, bracing for the jump
 const TAP=0; // the jump button is just a jump now; pushing is a press-and-hold on the top two thirds of the screen
 function release(){if(!btn.on)return;btn.on=false;if(!running||frozen||P.bail||P.air)return;ollie();} // let go = the jump, always the one big one
-function ollie(){jumpN++;const k=1,b=1+.07*save.up.board;P.squash=0;snd.pop();
-  if(P.grind){endGrind();P.vz=270*b;}else{P.vz=Math.max(0,P.vz)*.6+(CFG.ollieMin+(CFG.ollieMax-CFG.ollieMin)*k)*b;}
+const FT=15; // world units in a foot (the skater is about 85 units = 5'8")
+const jumpFt=()=>4+.5*save.up.board; // flat ground jump: 4 ft, +0.5 ft per Board level
+const jumpV=ft=>Math.sqrt(2*CFG.gravity*ft*FT); // the launch speed that peaks at that height
+function ollie(){jumpN++;P.squash=0;snd.pop();
+  if(P.grind){endGrind();P.vz=jumpV(jumpFt()*.93);}else{P.vz=Math.max(0,P.vz)*.6+jumpV(jumpFt());}
   takeoff();P.held=false;puff(P.x,P.y,P.z,5);P.charge=0;}
 function spotAt(x,y){const r=rampAt(x,y);return inPool(x,y)?'pool':inPipe(x,y)?'pipe':r?r.spot:inBox(x,y)?'box':null;}
-function takeoff(spot){P.vert=false;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,690);}
+function takeoff(spot){P.vert=false;P.vp=null;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,690);}
 const isFlip=k=>k==='back'||k==='front';
 function airLeft(){const h=P.z-ground(P.x,P.y);return(P.vz+Math.sqrt(Math.max(0,P.vz*P.vz+2*CFG.gravity*Math.max(0,h))))/CFG.gravity;}
 const kindOf=d=>d==='l'?'kick':d==='r'?'shove':'spin'; // swipe up = kickflip, down = shove-it, left or right = 360
@@ -353,6 +356,10 @@ function step(dt){
     if(onStairs(P.x,P.y)){P.vx*=1-1.5*dt;P.vy*=1-1.5*dt;if(P.vy<90)P.vy+=700*dt;P.squash=.25+.2*Math.sin(T*60);}
   }else{P.airT+=dt;P.vz-=CFG.gravity*dt;if(P.held&&!btn.on){P.held=false;if(P.airT<.14){P.vz=Math.min(690,P.vz+130);snd.pop();}}if(P.airT>=.14)P.held=false;if(sl>.25&&!P.vert&&!(P.trick&&isFlip(P.trick.k))&&!P.done.some(isFlip)){P.vx+=stick.x*260*dt;P.vy+=stick.y*260*dt;}
     trickStep(dt);
+    if(P.vert&&P.vp){const v=P.vp,d=v.d,q=v.q; /* straight-up launches always come back down into the pipe: never drift out over the lip or off the sides */
+      if((P.x-v.x)*d<2){P.x=v.x+d*2;if(P.vx*d<8)P.vx=d*8;}
+      if(P.vz<0&&P.vx*d<36)P.vx=d*36;
+      if(q){if(P.y<q.y0+8){P.y=q.y0+8;if(P.vy<0)P.vy=0;}if(P.y>q.y1-8){P.y=q.y1-8;if(P.vy>0)P.vy=0;}}}
   }
   move(dt);
   if(!P.air&&!P.bail&&inCouch(P.x,P.y)){P.z=ground(P.x,P.y);P.vz=470+25*save.up.board;takeoff('couch');snd.boing();puff(P.x,P.y,P.z,8,'#f0cf7a');P.squash=.6;}
@@ -361,16 +368,19 @@ function step(dt){
   if(P.air&&P.grindCd<=0&&P.vz<140)tryGrind();
   if(!P.air&&P.y>BANK.y0-6&&P.y<BANK.y1&&P.x>BANK.x0&&P.x<BANK.x1&&P.bankCd<=0){P.bankCd=.5;bank();}
 }
+const vertAt=(x,dt)=>P.vz>110?VERTS.find(v=>v.f(x,P.y)&&(v.d>0?x<v.x+9+Math.abs(P.vx)*dt*2:x>v.x-9-Math.abs(P.vx)*dt*2)&&P.vx*v.d<0):null; // the pipe wall you are riding up, if you are
+function launchVert(pv){P.vz=Math.max(P.vz*1.25,400+30*eqW());P.x=pv.x+pv.d*2;P.vx=pv.d*8;P.vy*=.12;P.z=pv.z;takeoff(pv.s);P.vert=true;P.vp=pv;snd.pop();}
 function move(dt){
   const z0=P.z;
   for(const ax of['x','y']){const v='v'+ax,n=P[ax]+P[v]*dt,h=ax==='x'?ground(n,P.y):ground(P.x,n);
     const lo=ax==='x'?LIM.x0:LIM.y0,hi=ax==='x'?LIM.x1:LIM.y1;
+    if(ax==='x'&&!P.air&&h-P.z>14){const pv=vertAt(n,dt);if(pv){launchVert(pv);break;}} /* a fast rider reaches the steep wall before the lip: that is a launch, not a bump, so he never bounces off or leaves over the top */
     if(n<lo||n>hi||h-P.z>14){if(Math.abs(P[v])>120){snd.land();shake=Math.max(shake,3);puff(P.x,P.y,P.z,3);}P[v]*=-.55;P.lock=Math.max(P.lock,.12);}else P[ax]=n;}
   const h=ground(P.x,P.y);
   if(!P.air){const bz=z0+(P.vz-CFG.gravity*dt)*dt;
     if(h<bz-.22||h<z0-12){ // ground dropped away: we are flying
-      const pipe=P.vz>110&&VERTS.find(v=>v.f(P.x,P.y)&&(v.d>0?P.x<v.x+7:P.x>v.x-7)&&P.vx*v.d<0);
-      if(pipe){P.vz=Math.max(P.vz*1.25,400+30*eqW());P.x=pipe.x+pipe.d*2;P.vx=pipe.d*8;P.vy*=.12;P.z=pipe.z;takeoff(pipe.s);P.vert=true;snd.pop();}
+      const pipe=vertAt(P.x,dt); // the window grows with speed so a fast or choppy frame can't skip past the lip and fly out the top
+      if(pipe)launchVert(pipe);
       else{const was=spotAt(P.x-P.vx*.04,P.y-P.vy*.04);if(was==='pool'&&P.vz>130){P.vz=Math.min(560,P.vz*1.1);P.vx*=.6;P.vy*=.6;snd.pop();}
         if(was==='box'&&P.vz>60)P.vz=P.vz*1.9+70;if((was==='bank'||was==='corner')&&P.vz>90)P.vz=Math.min(340,P.vz*1.5);P.z=bz;takeoff(was);}
     }else{P.vz+=((h-z0)/dt-P.vz)*Math.min(1,dt*60);P.z=h;}
@@ -379,7 +389,7 @@ function move(dt){
 function land(h){
   const a=P.airT,cx=inCouch(P.x,P.y);P.z=h;
   if(P.trick){const t=P.trick,tol=(isFlip(t.k)?.14:.2)+.04*save.up.pads; // did he finish it?
-    if(t.k==='grab'){if(t.a>.45+.08*save.up.pads){bail('Let go of the board');return;}P.done.push('grab');P.grabPay=(P.grabPay||0)+Math.round((P.held2||0)*60);P.held2=0;}
+    if(t.k==='grab'){if(t.a>.45+.08*save.up.pads){bail('Let go of the board');return;}P.done.push('grab');P.grabPay=(P.grabPay||0)+Math.round((P.held2||0)*4);P.held2=0;}
     else if(t.a<.12){}else if(t.a<1-tol){bail(TRICKS[t.k].air>2?'Not enough air':'Too late');return;}
     else{trickN++;P.done.push(t.k);say('Sketchy',P.x,P.y-70,'#ff9d7a',24);}P.trick=null;}
   const gapped=STAIRS.some(s=>P.y0<s.y0+10&&P.y>s.y1&&P.x>s.x0-40&&P.x<s.x1+40);let spot=P.from;
