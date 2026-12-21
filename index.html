@@ -411,7 +411,7 @@ function grindStep(dt){const q=P.grind;q.d+=q.dir*q.v*dt;P.grindD+=q.v*dt;const 
   if(Math.random()<.7)parts.push({x:P.x,y:P.y,z:P.z+2,vx:-P.vx*.3+(Math.random()-.5)*120,vy:-P.vy*.3+(Math.random()-.5)*60,vz:60+Math.random()*120,t:0,l:.35,c:'#ffd867',s:3,g:1});
   if(q.d>q.L&&q.dir>0&&r.next||q.d<0&&q.dir<0&&r.prev){const n=q.dir>0?r.next:r.prev,dx=n.b[0]-n.a[0],dy=n.b[1]-n.a[1];q.r=n;q.L=Math.hypot(dx,dy);q.ux=dx/q.L;q.uy=dy/q.L;q.d=q.dir>0?0:q.L;thud(3000,.06,.4);return;}
   if(q.d<0||q.d>q.L){endGrind();P.vz=110;takeoff(r.spot);}}
-function endGrind(){const q=P.grind;P.grind=null;earn(8+P.grindD*.13,q.r.n,q.r.spot);P.x+=q.ux*q.dir*6;P.y+=q.uy*q.dir*6;P.lock=.1;}
+function endGrind(){const q=P.grind;P.grind=null;earn(5,q.r.n,q.r.spot); /* every rail, bar and ledge grind is a flat $5 */P.x+=q.ux*q.dir*6;P.y+=q.uy*q.dir*6;P.lock=.1;}
 /* ====== GOOSE ====== */
 function spawnGoose(){const c=PARK.goose.map(q=>[f(q[0]),f(q[1])]).sort((a,b)=>Math.hypot(b[0]-P.x,b[1]-P.y)-Math.hypot(a[0]-P.x,a[1]-P.y))[0];
   goose={x:c[0],y:c[1],z:0,t:0,head:0,honk:0,leave:false,hop:false,cd:0,stun:0};snd.honk();say('The goose is mad',P.x,P.y-P.z-165,'#fff',30,1.8);}
