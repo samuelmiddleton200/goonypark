@@ -119,7 +119,7 @@ const PLAYER=1.15; // skater size
 const ZOOM=.5; // camera: bigger = closer
 const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses 1 mph a second
 const eqW=()=>{const o=Math.min(3,save.up.wheels||0);return save.wheel==null?o:Math.min(save.wheel,o)}; // the wheel set you have on (any one you own)
-const WHEELS=[{n:'Standard White',a:'75A',mph:10,c:'#f4f0e6'},{n:'All Terrain',a:'88A',mph:12,c:'#3d8bff'},{n:'Spitfires',a:'96A',mph:15,c:'#e23b3b'},{n:'Pro-Formula',a:'83B',mph:17,c:'#26242b'}]; // top speed by wheel set
+const WHEELS=[{n:'Standard White',a:'75A',mph:12,c:'#f4f0e6'},{n:'All Terrain',a:'88A',mph:14,c:'#3d8bff'},{n:'Spitfires',a:'96A',mph:17,c:'#e23b3b'},{n:'Pro-Formula',a:'83B',mph:20,c:'#26242b'}]; // top speed by wheel set
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
  kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:2,sw:'d',air:1},spin:{n:'360',t:.56,pay:4,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
