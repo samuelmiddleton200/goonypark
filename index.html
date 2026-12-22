@@ -326,13 +326,13 @@ function ollie(){jumpN++;P.squash=0;snd.pop();
   if(P.grind){endGrind();P.vz=jumpV(jumpFt()*.93);}else{P.vz=Math.max(0,P.vz)*.6+jumpV(jumpFt());}
   takeoff();P.held=false;puff(P.x,P.y,P.z,5);P.charge=0;}
 function spotAt(x,y){const r=rampAt(x,y);return inPool(x,y)?'pool':inPipe(x,y)?'pipe':r?r.spot:inBox(x,y)?'box':null;}
-function takeoff(spot){P.gm=1;P.vert=false;P.vp=null;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;resetStroke(sw,sw.lx,sw.ly);}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,600);}
+function takeoff(spot){P.z0=P.peak=P.z;P.gm=1;P.vert=false;P.vp=null;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;resetStroke(sw,sw.lx,sw.ly);}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,600);}
 const isFlip=k=>k==='back'||k==='front';
 function airLeft(){const h=P.z-ground(P.x,P.y),G=CFG.gravity*(P.gm||1);return(P.vz+Math.sqrt(Math.max(0,P.vz*P.vz+2*G*Math.max(0,h))))/G;}
 const begin=(k,dir,a=0,sgn=1)=>{P.trick={k,dir,a,sgn,off:-a,t:0};snd.whoosh();};
 const airTier=()=>airLevel(P.airT+airLeft()); // judged on the whole jump, not on what is left of it
 function swipe(dx,dy){if(!P.air||P.bail)return;const d=Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u');fire(PICK[d+airTier()]);} // anything mostly upward is up, and so on
-function fire(k){if(!k)return;if(P.trick){P.q={k,t:T};return;}if(airLeft()<.15)return;startTrick(k);}
+function fire(k){if(!k)return;if(P.trick){P.q={k,t:P.airT};return;}if(airLeft()<.15)return;startTrick(k);}
 function startTrick(k){const w=TRICKS[k].dir;begin(k,w,0,w==='l'?-1:1);}
 /* a swipe is read as soon as it has gone far enough to show its direction */
 function resetStroke(s,x,y){s.pts=[[x,y]];s.lx=x;s.ly=y;s.fired=false;s.done=false;s.tr=null;s.mv=T;s.x0=x;s.y0=y;}
@@ -351,7 +351,7 @@ function trickStep(dt){const t=P.trick;if(!t)return;t.t+=dt;t.off*=Math.exp(-dt*
     if(airLeft()<.2&&t.t>.15)t.out=true;t.e=t.out?(t.e||0)-dt/.14:Math.min(1,(t.e||0)+dt/.14);t.a=.5;if(!t.out||t.e>0)return;}
   else if(t.k==='grab'){if(!sw)t.let=true;if(!t.let){t.a=Math.min(1,t.a+dt/.12);P.held2=(P.held2||0)+dt;return;}t.a-=dt/.06;if(t.a>0)return;P.grabPay=(P.grabPay||0)+Math.round(Math.max(0,P.held2||0)*4);P.held2=0;}
   else{t.a+=dt/TRICKS[t.k].t;if(t.a<1)return;}
-  trickN++;P.done.push(t.k);P.doneAt=P.airT;P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const k=P.q.k;P.q=null;startTrick(k);}}
+  trickN++;P.done.push(t.k);P.doneAt=P.airT;P.trick=null;if(P.q&&P.airT-P.q.t<.5&&airLeft()>.2){const k=P.q.k;P.q=null;startTrick(k);}}
 const trickPay=()=>P.done.reduce((s,k)=>s+TRICKS[k].pay,0)+(P.grabPay||0); // just the sum of what the tricks pay. The only multiplier is the chain one (each new kind of trick, +0.5)
 const trickA=t=>t?t.a+(t.off||0):0; // what you see
 const left=(t,k)=>t&&t.res&&t.res.k===k&&t.k!=='spin2'?t.resK*Math.exp(-11*t.t):0; // leftover turn from the trick it grew out of
@@ -404,7 +404,7 @@ function step(dt){
     {const rc=rampAt(P.x,P.y),dn=gx*P.vx+gy*P.vy<0,qm=q*(rc&&rc.gmul&&dn?rc.gmul:1);if(!(rc&&rc.carry&&!dn)){P.vx-=gx*qm*dt;P.vy-=gy*qm*dt;}} /* the mega-jump side ramp carries you up (a ramp marked carry never slows you on the way up) */
     if(PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4]))))P.vy+=PARK.tilt[2]*dt; // the middle of the street plaza runs downhill
     if(onStairs(P.x,P.y)){P.vx*=1-1.5*dt;P.vy*=1-1.5*dt;if(P.vy<90)P.vy+=700*dt;P.squash=.25+.2*Math.sin(T*60);}
-  }else{P.airT+=dt;P.vz-=CFG.gravity*(P.gm||1)*dt;if(P.held&&!btn.on){P.held=false;if(P.airT<.14){P.vz=Math.min(690,P.vz+130);snd.pop();}}if(P.airT>=.14)P.held=false;if(sl>.25&&!P.vert&&!(P.trick&&isFlip(P.trick.k))&&!P.done.some(isFlip)){P.vx+=stick.x*260*dt;P.vy+=stick.y*260*dt;}
+  }else{P.airT+=dt;P.vz-=CFG.gravity*(P.gm||1)*dt;if(P.vz>0)P.peak=P.z+P.vz*P.vz/(2*CFG.gravity*(P.gm||1));if(P.held&&!btn.on){P.held=false;if(P.airT<.14){P.vz=Math.min(690,P.vz+130);snd.pop();}}if(P.airT>=.14)P.held=false;if(sl>.25&&!P.vert&&!(P.trick&&isFlip(P.trick.k))&&!P.done.some(isFlip)){P.vx+=stick.x*260*dt;P.vy+=stick.y*260*dt;}
     strokeTick();trickStep(dt);
     if(P.vert&&P.vp){const v=P.vp,d=v.d,q=v.q; /* straight-up launches always come back down into the pipe: never drift out over the lip or off the sides */
       P.x=v.x+d*2;P.vx=0;P.vy=0;
@@ -788,7 +788,9 @@ function tutUpdate(dt){ // plays the demo: fake thumbs do each thing for 3 secon
   else{if(l>.1&&!F.p){F.p=1;btn.id=-1;press();}if(l>.5&&!F.r){F.r=1;btn.id=null;release();}if(F.r&&!F.s&&P.air&&l>.55){F.s=1;sw={id:-2,x:W/2,y:H/2,fired:true,t:T,top:true};swipe(0,-40);}if(l>1.35&&F.s&&!F.j){F.j=1;btn.id=-1;press();}if(l>1.75&&F.j&&!F.k){F.k=1;btn.id=null;release();}if(F.k&&!F.s2&&P.air&&l>1.8){F.s2=1;swipe(0,40);}}
 }
 $('howBtn').onclick=tutStart;$('tutSkip').onclick=tutEnd;$('tutDone').onclick=tutEnd;
-function tick(dt){T+=dt;slow=Math.max(0,slow-dt);acc+=dt*(slow>0?.35:1);while(acc>=1/120){acc-=1/120;step(1/120);if(goose)gooseStep(1/120);}
+/* the top 30% of a Huge or Moon jump plays in slow motion */
+const atPeak=()=>P.air&&!P.bail&&P.peak-P.z0>0&&P.peak-P.z<=.3*(P.peak-P.z0)&&airTier()>=3;
+function tick(dt){T+=dt;slow=Math.max(0,slow-dt);acc+=dt*(slow>0?.35:1);while(acc>=1/120){acc-=1/120;P.ts=(P.ts||1)+((atPeak()?.5:1)-(P.ts||1))*.12;const h=P.ts/120;step(h);if(goose)gooseStep(h);} // slow motion shortens each step, so it stays smooth
   hairStep(dt);for(const t of texts)t.t+=dt;texts=texts.filter(t=>t.t<t.l);for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vz-=700*dt;p.z=Math.max(0,p.z+p.vz*dt);}parts=parts.filter(p=>p.t<p.l);for(const m of marks)m.t+=dt;marks=marks.filter(m=>m.t<1.4);
   if(ac){const s=Math.hypot(P.vx,P.vy),n=ac.currentTime;rollG.gain.setTargetAtTime(muted||P.air||P.bail||P.grind?0:Math.min(.16,s/2200),n,.03);grindG.gain.setTargetAtTime(!muted&&P.grind?.11:0,n,.02);}}
 function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(tut)tutUpdate(dt);if(running&&!frozen&&!window.__manual)tick(dt);if(!window.__manual)render(dt);if($('tricks').classList.contains('on'))demo(dt);if($('ward').classList.contains('on'))lookDemo(dt);requestAnimationFrame(frame);}
