@@ -383,7 +383,7 @@ function step(dt){
   if(btn.on)P.charge+=dt;
   const tgt=btn.on&&!P.air?1:0;P.crouch+=(tgt-P.crouch)*Math.min(1,dt*14);{let a=0,b=0;if(!P.air&&!P.grind){const e=3,q=(u,v)=>Math.abs(u-v)>19?0:(u-v)/(2*e);a=q(ground(P.x+e,P.y),ground(P.x-e,P.y));b=q(ground(P.x,P.y+e),ground(P.x,P.y-e));}
     const k=Math.min(1,dt*(P.air?3:14));P.nx=(P.nx||0)+(a-(P.nx||0))*k;P.ny=(P.ny||0)+(b-(P.ny||0))*k;}
-  P.squash*=Math.exp(-dt*7);P.pushing=(P.pushing||0)-dt;{const a=Math.atan2(P.vy,P.vx),w=Math.hypot(P.vx,P.vy)>40&&P.lastA!=null?Math.atan2(Math.sin(a-P.lastA),Math.cos(a-P.lastA))/dt:0;P.lastA=a;P.lean=(P.lean||0)+(Math.max(-1,Math.min(1,w/5))-(P.lean||0))*Math.min(1,dt*11);}
+  P.squash*=Math.exp(-dt*(P.sqk||7));P.pushing=(P.pushing||0)-dt;{const a=Math.atan2(P.vy,P.vx),w=Math.hypot(P.vx,P.vy)>40&&P.lastA!=null?Math.atan2(Math.sin(a-P.lastA),Math.cos(a-P.lastA))/dt:0;P.lastA=a;P.lean=(P.lean||0)+(Math.max(-1,Math.min(1,w/5))-(P.lean||0))*Math.min(1,dt*11);}
   P.wob=Math.max(0,(P.wob||0)-dt);if(!P.air&&!P.grind&&!P.bail)carve();else P.mark=null;
   if(P.grind)return grindStep(dt);
   const sl=Math.hypot(stick.x,stick.y),max=WHEELS[eqW()].mph*MPH; // the wheels you own set your top speed
@@ -484,7 +484,8 @@ function land(h){
   if(P.vert&&P.vp){P.vx=P.vp.d*P.vback;P.vy=0;P.drop=.45;} /* drop back into the bowl the way you left it */
   if(P.vert||P.from==='pool'||P.done.some(isFlip))P.lock=.4;
   if(P.done.length){P.vx*=1.1;P.vy*=1.1;}
-  if(sketchy)P.wob=.6;P.air=false;P.vz=0;P.charge=0;if(a>.2){snd.land();P.squash=P.cleanT?1.15:Math.min(1,a);P.cleanT=0;puff(P.x,P.y,P.z,6);shake=Math.max(shake,a*4);}
+  if(sketchy)P.wob=.6;P.air=false;P.vz=0;P.charge=0;if(a>.2){snd.land();const fall=Math.min(1,Math.max(0,(P.peak||h)-h)/380); /* the further you dropped, the deeper the knees go and the longer it takes to stand up */
+    P.squash=.3+1.05*fall+(P.cleanT?.12:0);P.sqk=7-4*fall;P.cleanT=0;puff(P.x,P.y,P.z,6);shake=Math.max(shake,a*4);}
 }
 function tryGrind(){
   for(const r of RAILS){const dx=r.b[0]-r.a[0],dy=r.b[1]-r.a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,d=(P.x-r.a[0])*ux+(P.y-r.a[1])*uy;
