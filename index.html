@@ -293,7 +293,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(tut)return; 
   if(isStick){stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.x=stick.y=0;}
   else if(isBtn){btn.id=e.pointerId;press();}
   else if(!(sw&&sw.top&&low)){sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*.75};resetStroke(sw,x,y);}});
-cv.addEventListener('pointermove',e=>{if(sw&&e.pointerId===sw.id){const[x,y]=pos(e);sw.lx=x;sw.ly=y;if(!P.air||P.bail){sw.x=x;sw.y=y;sw.fired=false;resetStroke(sw,x,y);}else strokeMove(x,y);return;}if(e.pointerId!==stick.id||!stick.on)return;const[x,y]=pos(e);let dx=x-stick.ox,dy=y-stick.oy,l=Math.hypot(dx,dy);
+cv.addEventListener('pointermove',e=>{if(sw&&e.pointerId===sw.id){const[x,y]=pos(e);if(!P.air||P.bail){sw.x=x;sw.y=y;sw.fired=false;resetStroke(sw,x,y);}else strokeMove(x,y);return;}if(e.pointerId!==stick.id||!stick.on)return;const[x,y]=pos(e);let dx=x-stick.ox,dy=y-stick.oy,l=Math.hypot(dx,dy);
   if(l>52){dx=dx/l*52;dy=dy/l*52;} /* the knob stays inside the ring; the ring itself never moves */ stick.x=dx/52;stick.y=dy/52;});
 const up=e=>{if(e.pointerId===stick.id){stick.on=false;stick.id=null;stick.x=stick.y=0;}if(sw&&e.pointerId===sw.id){strokeCommit(sw);sw=null;if(P.trick&&P.trick.k==='grab')P.trick.let=true;}if(e.pointerId===btn.id){btn.id=null;release();}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -321,19 +321,22 @@ function startTrick(k){const w=TRICKS[k].sw.split('>').pop();begin(k,w,0,w.inclu
 /* ONE finger stroke = up to 3 segments (a sharp turn starts the next one). It is read when you lift, pause, or after a beat with no new turn. */
 const dp=(p,a,b,e,keep)=>{let m=0,k=-1;const A=p[a],B=p[b],L=Math.hypot(B[0]-A[0],B[1]-A[1])||1;for(let i=a+1;i<b;i++){const d=Math.abs((B[0]-A[0])*(A[1]-p[i][1])-(A[0]-p[i][0])*(B[1]-A[1]))/L;if(d>m){m=d;k=i;}}if(m>e){dp(p,a,k,e,keep);keep.push(k);dp(p,k,b,e,keep);}}; // Ramer-Douglas-Peucker: the corners of the path
 function resetStroke(s,x,y){s.pts=[[x,y]];s.lx=x;s.ly=y;s.fired=false;s.done=false;s.mv=T;s.ev=T;s.lastKey='';s.x0=x;s.y0=y;}
-function strokeMove(x,y){const s=sw;if(s.done||!s.pts)return;if(Math.hypot(x-s.lx,y-s.ly)>3){s.mv=T;s.lx=x;s.ly=y;}
+function strokeMove(x,y){const s=sw;if(s.done||!s.pts){s.lx=x;s.ly=y;return;}if(Math.hypot(x-s.lx,y-s.ly)>3){s.mv=T;s.lx=x;s.ly=y;}
   const l=s.pts[s.pts.length-1];if(Math.hypot(x-l[0],y-l[1])>=5)s.pts.push([x,y]);
   if(!s.fired&&Math.hypot(x-s.x0,y-s.y0)>=20){s.fired=true;s.t=T;s.ev=T;trails.push({x0:s.x0,y0:s.y0,x1:x,y1:y,t:0,id:s.id});}
   else if(s.fired){const q=trails[trails.length-1];if(q&&q.id===s.id&&q.t<.12){q.x1=x;q.y1=y;}}}
 function strokeKey(s){const p=s.pts.slice();if(p.length>0&&(s.lx!==p[p.length-1][0]||s.ly!==p[p.length-1][1])&&Math.hypot(s.lx-p[p.length-1][0],s.ly-p[p.length-1][1])>=5)p.push([s.lx,s.ly]);
-  if(p.length<2)return[];const keep=[0];dp(p,0,p.length-1,11,keep);keep.push(p.length-1);const r=[];
-  for(let i=1;i<keep.length;i++){const A=p[keep[i-1]],B=p[keep[i]];if(Math.hypot(B[0]-A[0],B[1]-A[1])<22)continue;const d=dirOf(Math.atan2(B[1]-A[1],B[0]-A[0]));if(r[r.length-1]!==d)r.push(d);}return r.slice(0,3);}
+  if(p.length<2)return[];const keep=[0];dp(p,0,p.length-1,11,keep);keep.push(p.length-1);const r=[],len=[];
+  for(let i=1;i<keep.length;i++){const A=p[keep[i-1]],B=p[keep[i]];if(Math.hypot(B[0]-A[0],B[1]-A[1])<22)continue;const d=dirOf(Math.atan2(B[1]-A[1],B[0]-A[0]));if(r[r.length-1]!==d){r.push(d);len.push(0);}len[len.length-1]+=Math.hypot(B[0]-A[0],B[1]-A[1]);}
+  for(let i=1;i<r.length-1;i++){const a=DIRS.indexOf(r[i-1]),b=DIRS.indexOf(r[i]),c=DIRS.indexOf(r[i+1]),g=(c-a+8)%8;
+    if((g===2&&b===(a+1)%8||g===6&&b===(a+7)%8)&&len[i]<.6*Math.min(len[i-1],len[i+1])){r.splice(i,1);len.splice(i,1);i--;}} // a rounded corner is not its own line
+  return r.slice(0,3);}
 const hasLonger=k=>Object.keys(GEST).some(g=>g.startsWith(k+'>'));
 function strokeCommit(s){if(!s||s.done||!s.fired||!P.air||P.bail)return;s.done=true;const r=strokeKey(s);let k=null;
   for(let n=r.length;n>0&&!k;n--)k=GEST[r.slice(0,n).join('>')]; // an unknown shape falls back to its longest known start
   fire(k);}
 function strokeTick(){const s=sw;if(!s||s.done||!s.fired||!P.air||P.bail)return;const key=strokeKey(s).join('>');if(key!==s.lastKey){s.lastKey=key;s.ev=T;}
-  if((GEST[key]&&!hasLonger(key))||T-s.mv>.07||T-s.ev>.25)strokeCommit(s);}
+  if((GEST[key]&&!hasLonger(key))||T-s.mv>.2||T-s.ev>.6)strokeCommit(s);}
 function trickStep(dt){const t=P.trick;if(!t)return;t.t+=dt;t.off*=Math.exp(-dt*12);
   // thumb still down after the swipe: turn it into a grab
   if(sw&&sw.fired&&sw.done&&T-sw.t>.2&&T-sw.mv>.12&&!t.big&&t.k!=='grab'&&!P.q){P.trick={k:'grab',a:0,sgn:t.sgn,off:0,t:0,res:t,resK:1-t.a};P.lastSw=null;return;}
