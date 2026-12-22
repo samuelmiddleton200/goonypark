@@ -249,10 +249,7 @@ function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push(
    for(const q of POOLS){const lo=[];for(let x=q.b[0];x<=q.b[2];x+=12){for(let y=q.b[3];y>q.b[1];y-=4)if(inPoly(q.p,x,y)){lo.push([x,y]);break;}}
      OCC.push({t:e=>e.z<-3&&poolAt(e.x,e.y)===q,dim:.22,p:lo.concat([[q.b[2],q.b[3]+170],[q.b[0],q.b[3]+170]])});}
    for(const q of PIPES)o(q.x0,q.y0-q.h*K-20,q.x1,q.y1,q.y0,q.h);
-   for(const q of RAMPS)o(q.x0,q.y0-q.h*K,q.x1,q.y1,q.y0,q.h);
-   for(const l of FIXED.concat(WALLS).map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],r:a[4],z:a[5]})).concat(LEDGES))o(Math.min(l.a[0],l.b[0])-l.r,Math.min(l.a[1],l.b[1])-l.r-l.z*K,Math.max(l.a[0],l.b[0])+l.r,Math.max(l.a[1],l.b[1])+l.r,Math.min(l.a[1],l.b[1])-l.r,l.z);
-   for(const b of BOXES)o(b.cx-b.hw,b.cy-b.hh-b.z*K,b.cx+b.hw,b.cy+b.hh,b.cy-b.hh+30,b.z);
-   for(const s of legs)o(Math.min(s[0],s[2])-10,Math.min(s[1],s[3])-30,Math.max(s[0],s[2])+10,Math.max(s[1],s[3])+8,Math.min(s[1],s[3])-6,s[5]);}
+         for(const s of legs)o(Math.min(s[0],s[2])-10,Math.min(s[1],s[3])-30,Math.max(s[0],s[2])+10,Math.max(s[1],s[3])+8,Math.min(s[1],s[3])-6,s[5]);}
   if(M.fenceB){const q=M.fenceB;OCC.push({t:e=>e.y>f(q[1]+8),p:rect(f(q[0]),f(q[1]),f(q[2]),f(q[3]))});} // the bottom fence draws over him when he is down at it
   SPOT={x:f(M.spot[0]),y:f(M.spot[1])};BANK={x0:SPOT.x-92,x1:SPOT.x+92,y0:SPOT.y-54,y1:SPOT.y+54};LIM={x0:f(M.lim[0]),x1:f(M.lim[1]),y0:f(M.lim[2]),y1:f(M.lim[3])};}
 const SPOTN={pool:'Pool',pipe:'Half pipe',quarter:'Quarter pipe',corner:'Corner ramp',bank:'Bank ramp',kicker:'Kicker',box:'Funbox',stairs:'Stair gap',rail:'Handrail',curve:'Curved rail',slant:'Slant rail',bar:'Flat bar',ledge:'Ledge',hubba:'Hubba',step:'Step ledge'},SPOTS=Object.keys(SPOTN);
@@ -404,6 +401,13 @@ const walled=(x,y,z)=>deckAt(x,y,z)||fenceAt(x,y);
 const pathWalled=(x0,y0,x1,y1,z)=>{if(walled(x0,y0,z))return false;const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/2));for(let i=1;i<=n;i++){const t=i/n;if(walled(x0+(x1-x0)*t,y0+(y1-y0)*t,z))return true;}return false;}; // sampled along the move so a thin traced wall can't be skipped at speed // pipe decks and the keep fences: you can't ollie or fly onto them, from any height
 const vertAt=(x,dt)=>P.vz>110?VERTS.find(v=>v.f(x,P.y)&&(v.d>0?x<v.x+9+Math.abs(P.vx)*dt*2:x>v.x-9-Math.abs(P.vx)*dt*2)&&P.vx*v.d<0):null; // the pipe wall you are riding up, if you are
 function launchVert(pv){P.vz=Math.min(600,Math.max(P.vz*1.3,580)); /* always at least Huge air */P.vback=Math.max(180,Math.min(470,Math.abs(P.vx)));P.x=pv.x+pv.d*2;P.vx=0;P.vy=0;P.z=pv.z;takeoff(pv.s);P.vert=true;P.vp=pv;snd.pop();}
+/* art is drawn lifted by its height, so the floor "behind" a ramp or ledge is covered by its picture: you can't roll in there */
+function behind(x,y,z){
+  for(const q of RAMPS){if(x<q.x0||x>q.x1||y>q.y1||y<q.y0-q.h*K||rampAt(x,y)===q)continue;for(let d=4;d<=q.h*K;d+=4)if(rampAt(x,y+d)===q){const h=rampH(q,x,y+d);if(h*K>=d&&z<h-12)return true;}}
+  for(const s of SOLIDS){const lift=s[5]*K;if(z>=s[5]-12||lift<12)continue;for(let d=6;d<=lift;d+=6)if(segD(x,y+d,[s[0],s[1]],[s[2],s[3]])<s[4])return true;}
+  return false;}
+const tallAt=(x,y,z)=>{if(rampAt(x,y)||inPipe(x,y)||inBox(x,y))return false;const b=blkAt(x,y);if(b&&b.z>z+14)return true;return SOLIDS.some(s=>s[5]>z+14&&segD(x,y,[s[0],s[1]],[s[2],s[3]])<s[4]);};
+const BODY={x:13,y:4}; // how far the skater sticks out from the point between his feet
 function move(dt){
   const z0=P.z;
   for(const ax of['x','y']){const v='v'+ax,n=P[ax]+P[v]*dt,h=ax==='x'?ground(n,P.y):ground(P.x,n);
@@ -412,7 +416,9 @@ function move(dt){
     const nx=ax==='x'?n:P.x,ny=ax==='x'?P.y:n;
     {const lr=!P.air&&rampAt(P.x,P.y);if(lr&&lr.lane===ax&&(ax==='x'||P.z>8)&&rampAt(nx,ny)!==lr){const o=ax==='x'?'vy':'vx',sp=Math.hypot(P.vx,P.vy);P[v]=0;P[o]=Math.sign(P[o])*sp;continue;}} /* the mega-jump ramps are narrow and high: steering can't slide you off the side */
     const wl=pathWalled(P.x,P.y,nx,ny,P.z);
-    if(n<lo||n>hi||h-P.z>14||wl){if(Math.abs(P[v])>120){snd.land();shake=Math.max(shake,3);puff(P.x,P.y,P.z,3);}P[v]*=-.55;P.lock=Math.max(P.lock,.12);}else P[ax]=n;}
+    const bx=nx+(ax==='x'?Math.sign(P.vx)*BODY.x:0),by=ny+(ax==='y'?Math.sign(P.vy)*BODY.y:0),
+      solid=(tallAt(bx,by,P.z)&&!tallAt(P.x,P.y,P.z))||(!P.air&&behind(nx,ny,P.z)&&!behind(P.x,P.y,P.z));
+    if(n<lo||n>hi||h-P.z>14||wl||solid){if(Math.abs(P[v])>120){snd.land();shake=Math.max(shake,3);puff(P.x,P.y,P.z,3);}P[v]*=-.55;P.lock=Math.max(P.lock,.12);}else P[ax]=n;}
   const h=ground(P.x,P.y);
   if(!P.air){const bz=z0+(P.vz-CFG.gravity*dt)*dt;
     P.drop=(P.drop||0)-dt;const gl=P.drop>0||(()=>{const q=rampAt(P.x,P.y);return q&&q.glue;})();
