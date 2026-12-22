@@ -123,8 +123,8 @@ const WHEELS=[{n:'Standard White',a:'75A',mph:12,c:'#f4f0e6'},{n:'All Terrain',a
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
 const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
  kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:2,sw:'d',air:1},spin:{n:'360',t:.56,pay:4,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
- front:{n:'Front flip',t:.60,pay:10,sw:'ff',air:3},back:{n:'Backflip',t:.60,pay:10,sw:'bb',air:3},spin2:{n:'720',t:.95,pay:12,sw:'ss',air:4},christ:{n:'Christ air',t:.85,pay:15,sw:'fb',air:4}};
-const DOUBLE=.4; // seconds you have to make the second swipe
+ front:{n:'Front flip',t:.60,pay:10,sw:'ur',air:3},back:{n:'Backflip',t:.60,pay:10,sw:'ul',air:3},spin2:{n:'720',t:.95,pay:12,sw:'dr',air:4},christ:{n:'Christ air',t:.85,pay:15,sw:'dl',air:4}};
+const BIG={ur:'front',ul:'back',dr:'spin2',dl:'christ'}; // diagonal swipes are the big tricks
 const UPS={wheels:{n:'Wheels',d:'Faster top speed'},board:{n:'Board',d:'Bigger jumps'},pads:{n:'Pads',d:'Get away with sloppier landings'},style:{n:'Style',d:'Tricks pay 25% more'}};
 const MAXLV=6,maxLv=k=>k==='wheels'?3:MAXLV,TRUCK=25000,upCost=l=>Math.round(60*Math.pow(1.95,l)/5)*5;
 /* ====== THE PARK (world units = picture pixels at 2048 x 3072; the picture itself is 4096 x 6144) ====== */
@@ -294,7 +294,7 @@ const up=e=>{if(e.pointerId===stick.id){stick.on=false;stick.id=null;stick.x=sti
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.card'))e.preventDefault();},{passive:false});
 const keys={};const kd=()=>{stick.x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);stick.y=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);};
-addEventListener('keydown',e=>{if(e.repeat||!running)return;{const q={i:[0,-1],k:[0,1],j:[-1,0],l:[1,0]}[e.key];if(q){if(P.air)swipe(q[0],q[1]);return;}}if(e.key===' '){e.preventDefault();audio();if(P.bail){if(P.bail.t>.35)spawn();}else press();return;}keys[e.key]=1;kd();});
+addEventListener('keydown',e=>{if(e.repeat||!running)return;{const q={i:[0,-1],k:[0,1],j:[-1,0],l:[1,0],o:[1,-1],u:[-1,-1],m:[1,1],n:[-1,1]}[e.key];if(q){if(P.air)swipe(q[0],q[1]);return;}}if(e.key===' '){e.preventDefault();audio();if(P.bail){if(P.bail.t>.35)spawn();}else press();return;}keys[e.key]=1;kd();});
 addEventListener('keyup',e=>{if(e.key===' '){release();return;}keys[e.key]=0;kd();});
 function press(){if(btn.on||!running||frozen)return;btn.on=true;P.charge=0;} // holding = crouching, bracing for the jump
 const TAP=0; // the jump button is just a jump now; pushing is a press-and-hold on the top two thirds of the screen
@@ -309,20 +309,22 @@ function spotAt(x,y){const r=rampAt(x,y);return inPool(x,y)?'pool':inPipe(x,y)?'
 function takeoff(spot){P.vert=false;P.vp=null;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,600);}
 const isFlip=k=>k==='back'||k==='front';
 function airLeft(){const h=P.z-ground(P.x,P.y);return(P.vz+Math.sqrt(Math.max(0,P.vz*P.vz+2*CFG.gravity*Math.max(0,h))))/CFG.gravity;}
-const kindOf=d=>d==='l'?'kick':d==='r'?'shove':'spin'; // swipe up = kickflip, down = shove-it, left or right = 360
+const kindOf=d=>BIG[d]||(d==='l'?'kick':d==='r'?'shove':'spin'); // swipe up = kickflip, down = shove-it, left or right = 360
 const begin=(k,dir,a=0,sgn=1)=>{P.trick={k,dir,a,sgn,off:-a,t:0};snd.whoosh();};
 function swipe(dx,dy){ // swipes mean what the arrows say on the screen, whichever way he is facing
-  if(!P.air||P.bail)return;const dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'),t=P.trick; // right = f, left = b, down = r, up = l
-  if(t&&P.lastSw&&T-P.lastSw.t<DOUBLE&&!t.big){const was=P.lastSw.dir,gone=t.t,up=(k)=>{const full=TRICKS[k].t,a=k==='spin2'?t.a*.5:Math.min(.3,gone/full*.8);begin(k,dir,a,t.sgn);P.trick.big=true;P.trick.res=t;P.trick.resK=1-t.a;if(k==='spin2')P.trick.off=0;P.lastSw=null;};
-    if(was==='f'&&dir==='f')return up('front');if(was==='b'&&dir==='b')return up('back');if(was===dir&&(dir==='l'||dir==='r'))return up('spin2');if(was==='f'&&dir==='b')return up('christ');}
-  if(t){P.q={dir,t:T};return;}
-  if(airLeft()<.15)return;P.lastSw={dir,t:T};begin(kindOf(dir),dir,0,dir==='b'?-1:1);}
+  if(!P.air||P.bail)return;
+  const ang=Math.abs(Math.atan2(Math.abs(dy),Math.abs(dx)))*180/Math.PI; // 0 = sideways, 90 = vertical
+  let dir;if(ang>25&&ang<65)dir=(dy<0?'u':'d')+(dx>0?'r':'l'); // diagonal = big trick: ur front flip, ul backflip, dr 720, dl Christ air
+  else dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'); // right = f, left = b, down = r, up = l
+  if(P.trick){P.q={dir,t:T};return;}
+  if(airLeft()<.15)return;start(dir);}
+function start(dir){begin(kindOf(dir),dir,0,dir==='b'||dir==='ul'||dir==='dl'?-1:1);if(BIG[dir])P.trick.big=true;}
 function trickStep(dt){const t=P.trick;if(!t)return;t.t+=dt;t.off*=Math.exp(-dt*12);
   // thumb still down after the swipe: turn it into a grab
   if(sw&&sw.fired&&T-sw.t>.2&&!t.big&&t.k!=='grab'&&!P.q){P.trick={k:'grab',a:0,sgn:t.sgn,off:0,t:0,res:t,resK:1-t.a};P.lastSw=null;return;}
   if(t.k==='grab'){if(!sw)t.let=true;if(!t.let){t.a=Math.min(1,t.a+dt/.12);P.held2=(P.held2||0)+dt;return;}t.a-=dt/.12;if(t.a>0)return;P.grabPay=(P.grabPay||0)+Math.round(Math.max(0,P.held2||0)*4);P.held2=0;}
   else{t.a+=dt/TRICKS[t.k].t;if(t.a<1)return;}
-  trickN++;P.done.push(t.k);P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const d=P.q.dir;P.q=null;P.lastSw={dir:d,t:T-.15};begin(kindOf(d),d,0,d==='b'?-1:1);}}
+  trickN++;P.done.push(t.k);P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const d=P.q.dir;P.q=null;start(d);}}
 const trickPay=()=>P.done.reduce((s,k)=>s+TRICKS[k].pay,0)+(P.grabPay||0); // just the sum of what the tricks pay. The only multiplier is the chain one (each new kind of trick, +0.5)
 const trickA=t=>t?t.a+(t.off||0):0; // what you see
 const left=(t,k)=>t&&t.res&&t.res.k===k&&t.k!=='spin2'?t.resK*Math.exp(-11*t.t):0; // leftover turn from the trick it grew out of
@@ -713,7 +715,7 @@ const TUTX=[ // the how-to is a 12 second demo: the game plays itself, 3 seconds
  {t:'Joystick',s:'Steer with your left thumb.',hl:'stick'},
  {t:'Push',s:'Hold the top of the screen to push.',hl:'top'},
  {t:'Jump',s:'Hold JUMP, let go to jump.',hl:'jump'},
- {t:'Tricks',s:'Swipe in the air: up, down, left, right.',hl:'top'}];
+ {t:'Tricks',s:'Swipe in the air. Straight = small tricks, diagonal = big tricks.',hl:'top'}];
 function tutRect(k){if(k==='stick')return[8,H*.75+6,W*.48-14,H/4-14];if(k==='top')return[4,4,W-8,H*.75-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
 function tutShow(){const t=TUTX[tut.seg];$('tutT').textContent=t.t;$('tutS').textContent=t.s;$('tutDone').style.display='none';$('tutNext').style.display='none';
   const r=tutRect(t.hl),h=$('tutHL');if(r){h.style.left=r[0]+'px';h.style.top=r[1]+'px';h.style.width=r[2]+'px';h.style.height=r[3]+'px';h.style.borderRadius=t.hl==='jump'?'60px':'20px';h.classList.add('on');}else h.classList.remove('on');}
@@ -742,8 +744,8 @@ function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(tut)tutUpdat
 const AIRN=['','Small','Medium','Big','Huge'];let demoK='kick',demoT=0,demoH=null,demoAuto=0,fromSheet='start';
 const arrow=a=>'<svg viewBox="0 0 34 34" aria-hidden="true"><g transform="rotate('+a+' 17 17)"><path d="M4 12.5h13V5l13 12-13 12v-7.500H4z" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600" stroke-linejoin="round"/></g></svg>';
 const HOLD='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="none" stroke="#2b1a2e" stroke-width="2.600" stroke-dasharray="5 4"/><circle cx="17" cy="17" r="6.500" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600"/></svg>';
-const ICON={u:arrow(-90),d:arrow(90),f:arrow(0),b:arrow(180),ff:arrow(0)+arrow(0),bb:arrow(180)+arrow(180),fb:arrow(0)+arrow(180),s:arrow(180)+'<small>or</small>'+arrow(0),ss:arrow(-90)+arrow(-90),h:arrow(0)+HOLD};
-const SAY={u:'Swipe up',d:'Swipe down',f:'Swipe right',b:'Swipe left',ff:'Right twice',bb:'Left twice',fb:'Right, then left',s:'Left or right',ss:'Up twice (or down twice)',h:'Any swipe, then hold'};
+const ICON={u:arrow(-90),d:arrow(90),f:arrow(0),b:arrow(180),ur:arrow(-45),ul:arrow(-135),dr:arrow(45),dl:arrow(135),s:arrow(180)+'<small>or</small>'+arrow(0),h:arrow(0)+HOLD};
+const SAY={u:'Swipe up',d:'Swipe down',f:'Swipe right',b:'Swipe left',ur:'Swipe up-right',ul:'Swipe up-left',dr:'Swipe down-right',dl:'Swipe down-left',s:'Left or right',h:'Any swipe, then hold'};
 function trickList(){$('tlist').innerHTML=Object.keys(TRICKS).map(k=>{const t=TRICKS[k];return'<button class="trk'+(k===demoK?' on':'')+'" data-k="'+k+'"><span class="ar">'+ICON[t.sw]+'</span><span class="nm">'+t.n+' $'+t.pay+(k==='grab'?'+':'')+'<small>'+SAY[t.sw]+'</small></span><span class="airm"><span><div>'+[1,2,3,4].map(i=>'<i class="'+(i<=t.air?'f':'')+'" style="height:'+(i*6)+'px"></i>').join('')+'</div>'+AIRN[t.air]+' air</span></span></button>';}).join('');}
 $('tlist').onclick=e=>{const b=e.target.closest('.trk');if(!b)return;demoK=b.dataset.k;demoT=0;demoAuto=1;document.querySelectorAll('.trk').forEach(q=>q.classList.toggle('on',q===b));};
 document.querySelectorAll('[data-tricks]').forEach(b=>b.onclick=()=>{fromSheet=b.closest('.sheet').id;$(fromSheet).classList.remove('on');trickList();demoT=0;$('tricks').classList.add('on');$('tricks').firstChild.scrollTop=0;});
