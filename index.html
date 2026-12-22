@@ -133,13 +133,13 @@ const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){co
 const segD=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t);};
 const lerpT=(t,x)=>{for(let i=1;i<t.length;i++)if(x<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}return t[t.length-1][1];};
 const K=.92; // how tall things look: screen y = ground y - height * K
-let POOLS=[],PIPES=[],RAMPS=[],BOXES=[],LEDGES=[],FIXED=[],SOLIDS=[],STAIRS=[],VERTS=[],RAILS=[],legs=[],FENCE=[],OCC=[],OBJ=[],SPOT={x:0,y:0},BANK={x0:0,x1:0,y0:0,y1:0},LIM={x0:0,x1:1,y0:0,y1:1},PARK=null;
+let POOLS=[],PIPES=[],RAMPS=[],BOXES=[],LEDGES=[],FIXED=[],SOLIDS=[],STAIRS=[],VERTS=[],RAILS=[],legs=[],FENCE=[],BLK=[],OCC=[],OBJ=[],SPOT={x:0,y:0},BANK={x0:0,x1:0,y0:0,y1:0},LIM={x0:0,x1:1,y0:0,y1:1},PARK=null;
 const poolAt=(x,y)=>POOLS.find(q=>x>q.b[0]&&x<q.b[2]&&y>q.b[1]&&y<q.b[3]&&inPoly(q.p,x,y));
 const inPool=(x,y)=>!!poolAt(x,y);
 const inR=(q,x,y)=>x>q.x0&&x<q.x1&&y>q.y0&&y<q.y1;
 const pipeAt=(x,y)=>PIPES.find(q=>inR(q,x,y));
 const inPipe=(x,y)=>!!pipeAt(x,y);
-const rampAt=(x,y)=>RAMPS.find(q=>q.ins?q.ins(x,y):inR(q,x,y));
+const rampAt=(x,y)=>RAMPS.find(q=>(q.ins?q.ins(x,y):inR(q,x,y))&&(!q.pmw||inPoly(q.pmw,x,y-rampH(q,x,y)*K))); // pm: a traced outline that trims the ramp's rectangle to its real shape
 const rampH=(q,x,y)=>{if(q.flat)return q.h;if(q.ridge){const[pl,rl,rr,pr]=q.rg,a=q.x0+pl,b=q.x1-pr;if(x<=a||x>=b)return 0;if(x<rl)return q.h*Math.pow((x-a)/(rl-a),1.7);if(x<=rr)return q.h;return q.h*Math.pow((b-x)/(b-rr),1.7);}
   if(q.A){const t=q.sk?Math.max(0,Math.min(1,q.beta(x,y))):Math.max(0,Math.min(1,((x-q.A[0])*q.ux+(y-q.A[1])*q.uy)/q.L));return q.curve===3?q.h*t*t*(3-2*t):q.curve?q.h*t*t:q.h*t;}
   let s,L;if(q.dir==='W'){s=q.x1-x;L=q.x1-q.x0;}else if(q.dir==='E'){s=x-q.x0;L=q.x1-q.x0;}else if(q.dir==='N'){s=q.y1-y;L=q.y1-q.y0;}else{s=y-q.y0;L=q.y1-q.y0;}
@@ -195,23 +195,22 @@ const MAPS=[
 {name:'Neon night park',img:'map3.jpg',pools:[],
  pipes:[[566,82,800,252,80,34,39,null,150,83],[72,1018,332,1138,70,36,55,null,1062]],
  ramps:[
-  {b:[72,895,172,1082],dir:'W',h:70,deck:40,curve:1,spot:'quarter'}, /* 0 bottom-left quarter wall (long wall north of half pipe 2) */
-  {b:[702,985,748,1092],dir:'E',h:45,deck:0,curve:1,spot:'bank'}, /* 1 bottom-right: the brown band going up the east side */
-  {base:[[540,1090],[748,1090]],lip:[[540,1110],[748,1110]],h:45,curve:1,spot:'bank'}, /* 2 bottom-right: the brown band along the bottom (walls on both edges) */
-  {b:[197,120,372,246],dir:'W',h:210,deck:0,curve:3,spot:'bank',carry:1}, /* 3 mega jump: side ramp up to the deck */
-  {base:[[92,360],[180,360]],lip:[[95,165],[172,165]],h:210,curve:3,spot:'bank',gmul:1.9}, /* 4 mega jump: drop in from the deck */
-  {base:[[92,360],[180,360]],lip:[[90,456],[182,456]],h:165,curve:1,spot:'bank',carry:1}, /* 5 mega jump: the launch lip */
+  {b:[72,895,172,1082],dir:'W',h:70,deck:40,curve:1,spot:'quarter'}, /* 0 bottom-left quarter wall */
+  {b:[700,975,760,1100],dir:'E',h:45,deck:0,curve:1,spot:'bank',pm:[[524.1,1101.1],[522.4,1119.3],[556.6,1119.8],[594,1108.8],[666.8,1109.9],[710.3,1097.3],[743.9,1061.4],[747.2,973.3],[733.4,986.5],[700.4,992],[700.4,1050.4],[689.4,1074.7],[667.3,1087.3],[621,1090.1],[594,1089.5],[554.9,1102.2]]}, /* 1 bottom-right: brown band up the east side */
+  {b:[502,1090,760,1122],dir:'S',h:35,deck:0,curve:1,spot:'bank',pm:[[524.1,1101.1],[522.4,1119.3],[556.6,1119.8],[594,1108.8],[666.8,1109.9],[710.3,1097.3],[743.9,1061.4],[747.2,973.3],[733.4,986.5],[700.4,992],[700.4,1050.4],[689.4,1074.7],[667.3,1087.3],[621,1090.1],[594,1089.5],[554.9,1102.2]]}, /* 2 bottom-right: brown band along the bottom */
+  {b:[197,120,372,246],dir:'W',h:210,deck:0,curve:3,spot:'bank',carry:1,pm:[[378.3,185.9],[381.8,239.4],[328.2,230.8],[200.4,163.4],[196.9,115.1],[323.1,177.2],[342.1,180.7]]}, /* 3 mega jump: side ramp up to the deck */
+  {base:[[92,360],[180,360]],lip:[[95,165],[172,165]],h:210,curve:3,spot:'bank',gmul:1.9,glue:1,pm:[[88.1,453.7],[176.2,453.7],[171,417.4],[165.8,168.6],[107.1,166.9],[103.7,384.6]]}, /* 4 mega jump: drop in from the deck (one smooth hill, glued to the ground) */
+  {base:[[92,360],[180,360]],lip:[[90,456],[182,456]],h:165,curve:1,spot:'bank',carry:1,pm:[[88.1,453.7],[176.2,453.7],[171,417.4],[165.8,168.6],[107.1,166.9],[103.7,384.6]]}, /* 5 mega jump: launch lip */
   {base:[[82,752],[188,752]],lip:[[88,622],[182,622]],h:60,curve:1,spot:'kicker'}, /* 6 wood kicker south of the pit */
-  {base:[[545,470],[545,522]],lip:[[484,455],[484,507]],h:40,curve:0,spot:'kicker'}, /* 8 wedge right of the center-top stairs */
-  {base:[[536,812],[536,858]],lip:[[496,785],[496,831]],h:70,curve:0,spot:'kicker'}], /* 10 right wedge by the center-low stairs */
- boxes:[{cx:133,cy:208,hw:61,hh:35,z:210,ut:.985},{cx:715,cy:417,hw:30,hh:28,z:30,ut:.9}], /* the mega deck, the box between the double rails */
- stairs:[[246,374,300,406],[270,358,322,406],[381,452,466,528],[264,668,335,714],[298,714,346,758],[378,775,470,872],[655,815,745,872]],
- ledges:[[408,124,500,124,9,24,'ledge'],[372,452,372,528,9,40,'hubba'],[474,452,474,528,9,40,'hubba'],[368,775,368,870,9,40,'hubba'],[478,775,478,870,9,40,'hubba'],[773,656,773,710,10,34,'ledge'],[645,822,700,794,10,36,'hubba'],[285,760,285,840,8,30,'ledge'],[326,742,326,786,8,30,'ledge'],[328,785,362,785,8,30,'ledge']],
- walls:[[34,530,333,530,10,28],[234,368,256,340,11,22],[322,404,364,400,13,22],[500,1112,690,1112,5,45],[690,1108,720,1096,5,45],[720,1096,745,1068,5,45],[745,1068,752,1030,5,45],[752,1030,752,985,5,45],[74,87,74,155,4,236],[74,87,193,87,4,236],[193,87,193,110,4,236],[74,153,93,153,4,236],[175,153,193,153,4,236],[550,1089,598,1084,4,22],[598,1084,640,1081,4,22],[640,1081,680,1077,4,22],[680,1077,698,1064,4,22],[698,1064,704,1042,4,22],[704,1042,704,977,4,22]],
- fixed:[[320,89,356,89,8,30],[540,88,540.3,88,12,36],[712,886,792,870,10,36]],
- rails:[[[[459,234],[450,243],[447,258],[449,273],[455,286],[465,298],[480,306],[498,313],[518,316],[543,316],[560,316],[575,320],[590,328],[605,338],[615,348],[621,360],[623,375],[620,390],[613,405],[603,414],[596,420],[596,425]],36,'curve','Neon rail',1],[[[701,328],[706,338],[711,361],[711,395],[709,432],[664,510],[663,528]],36,'rail','Handrail',1],[[[736,328],[740,338],[744,361],[744,395],[744,435],[697,520],[696,541]],36,'rail','Handrail',1],[[[488,675],[618,574]],36,'rail','Handrail'],[[[598,750],[600,725],[620,700],[655,682],[690,676]],30,'curve','Neon arch',1],
-  [[[462,1008],[585,927]],28,'slant','Slant rail',1],[[[497,1035],[617,958]],28,'slant','Slant rail',1],[[[353,318],[319,338],[295,355],[267,378],[243,397],[243,414]],36,'rail','Handrail',1],[[[422,447],[422,535]],40,'rail','Handrail'],[[[422,777],[422,880]],40,'rail','Handrail'],[[[361,623],[338,633],[302,652],[278,674],[262,689],[261,713]],40,'rail','Handrail',1]],
- keep:[[545,1099,598,1092,5],[598,1092,640,1089,5],[640,1089,680,1085,5],[680,1085,698,1072,5],[698,1072,704,1050,5],[704,1050,704,985,5],[500,1129,690,1129,5],[690,1129,720,1113,5],[720,1113,745,1085,5],[745,1085,752,1050,5],[752,1050,752,985,5]],
+  {base:[[545,470],[545,522]],lip:[[484,455],[484,507]],h:40,curve:0,spot:'kicker',pm:[[525.2,460.6],[545,522],[484.2,501.3],[481.8,447.7]]}, /* 7 wedge right of the center-top stairs */
+  {base:[[536,812],[536,858]],lip:[[496,785],[496,831]],h:70,curve:0,spot:'kicker',pm:[[505.9,783.7],[549.5,796.1],[546.7,868.6],[489.3,867.7],[489.3,824.5],[505.9,825]]}, /* 8 wedge right of the center-low stairs */
+  {base:[[358,800],[358,842]],lip:[[285,760],[285,802]],h:100,curve:0,spot:'kicker',pm:[[319.6,840.6],[355.9,840.6],[355.6,786.6],[330,787.1],[329.5,737.3],[286.8,761.2],[285,842.4]]}] /* 9 brown ramps left of the center-low stairs */,
+ boxes:[{cx:133,cy:208,hw:61,hh:35,z:210,ut:.985},{cx:715,cy:417,hw:30,hh:28,z:30,ut:.9}],
+ stairs:[[381,452,466,528],[378,775,470,872],[650,804,744,896],[271,671,339,754],[241,342,287,381],[275,366,332,414]],
+ ledges:[[408,124,500,124,8,24,"ledge"],[372,452,372,515,8,40,"hubba"],[474,452,472,519,8,40,"hubba"],[375,773,374,855,8,40,"hubba"],[471,772,473,854,8,40,"hubba"],[760,699,760,654,8,34,"ledge"],[304,84,371,84,8,22,"ledge"],[693,788,642,851,8,36,"hubba"],[752,827,702,894,8,36,"hubba"],[311,414,325,396,8,36,"hubba"],[325,396,342,384,8,36,"hubba"],[227,359,254,334,8,36,"hubba"],[254,334,266,327,8,36,"hubba"]],
+ blk:[[[305.2,98.2],[372.3,99.6],[369.2,86.6],[304.3,86.6]],[[34.6,560.8],[331.7,557.3],[333,520],[34,520]],[[784.3,716.3],[782.6,700.7],[763.6,702.4],[763.6,716.3],[763.6,718]],[[568.4,211.8],[568.4,256.7],[655.9,254.5],[658.9,249.6],[611.6,236],[597.7,211.8]],[[763.6,218.7],[794.7,218.7],[796.4,256.7],[715.1,253.3],[713.9,249]],[[77.7,244.6],[77.7,177.2],[101.9,173.8],[103.7,241.2]],[[172.8,239.4],[349,239.4],[317.9,227.3],[198.7,168.6],[169.3,170.3],[172.8,208.3]],[[195.2,172.8],[76,171.1],[76,193.6],[196.9,193.6],[196.9,186.6]],[[101.9,226.4],[103.7,248.8],[69.1,248.8],[72.6,226.4]],[[73.4,198.9],[76.1,198.4],[74.3,226.2],[70.7,224.8]],[[169.3,226.2],[196.6,227.5],[196.1,247.7],[169.3,247.7]],[[407.3,130],[503.1,129.1],[501.3,137.6],[407.7,137.2]],[[596.8,187.7],[566.6,187.7],[566.6,210.9],[598.9,212.3]],[[566,99.6],[569.7,99.6],[568.5,185.8],[565.5,186.6]],[[597.5,78.7],[563.8,79.4],[565.1,99.1],[597.5,99.3]],[[640.2,146.3],[599,99.7],[611.1,126.9],[611.1,126.9],[617.8,134.8]],[[761.1,105.1],[711.5,148.1],[743.5,136.6]],[[796.7,99.1],[795.5,84.6],[764.7,85.2],[765.3,103.3]],[[795.3,185.8],[798.5,185.8],[797.8,101.5],[793.1,101.5]],[[766.8,188.3],[797.1,188.8],[798.3,219.8],[764.9,217.3]],[[536.3,59.1],[552,57.6],[552,87.5],[531.5,87.5]],[[709.4,895.9],[755.8,839.4],[804.7,869.6],[804.2,904.2],[756.3,872.4],[709.8,915.1]],[[699.9,908.5],[700.4,895.2],[707.9,895.2],[709.4,915.1]],[[637.3,867.2],[636.8,851.6],[645.8,854.4],[696.1,792.7],[698.5,802.2],[649.6,866.7],[644.9,872.4]],[[503.7,1145.7],[503.1,1135.8],[554.4,1134.7],[594.6,1123.1],[679.4,1119.3],[729,1103.3],[753.3,1070.3],[758.2,1049.9],[759.3,971.6],[762.1,972.7],[758.2,1081.3],[742.8,1111.6],[698.2,1140.8],[656.8,1146.3]],[[498.7,1044.9],[497.6,1030.3],[617.9,958.7],[621.5,969.6]],[[463.8,1001.7],[465.1,1014.9],[584,945.2],[582.5,931.4]],[[75.9,893.7],[111.7,893.7],[111.7,912.9],[73.9,912.9]],[[73.9,1096.9],[130.1,1098],[132.8,1099.8],[143.7,1117.7],[179.6,1131.8],[193.6,1133.1],[193,1138.9],[73.3,1138.9],[73.3,1115.2]],[[300.9,1098.5],[332.9,1096.3],[331.3,1138.9],[255.1,1138.2],[253.8,1129.9],[285.8,1120.3],[298.6,1100.4],[299.9,1094.7]],[[303.1,1014],[330.6,1014.7],[331.3,1032.6],[300.6,1030.7]],[[330.2,1077.9],[332.6,1077.9],[332.2,1028.7],[328.9,1029],[329,1033.1]],[[71.1,1078.3],[76.7,1077.9],[76.3,913.8],[72.5,913.8],[72.8,925.4]],[[224.6,360.1],[233.6,364.6],[261.7,338.3],[263.7,343.4],[241.3,372.3],[232.9,373.5],[223.3,372.3]],[[316.3,421.9],[332.7,399.8],[351.8,388.8],[380.1,389],[334,421.9]],[[246.5,416.7],[245.1,399.6],[295.1,358.5],[326.9,338.5],[354.6,320.7],[354.5,335.8],[325.9,353.7],[292.8,373.2],[270.4,395.7]],[[687,427.3],[743.9,427.3],[743,436.8],[688,434.9]],[[685.6,378.2],[687.7,425.9],[684.8,424.3],[684,378.2]],[[742.1,378.8],[742.1,376.7],[684,376.5],[684.9,378.3],[691.4,378.5]],[[483.7,522.1],[482.7,504.6],[541.1,522.6]]], /* every wall you traced: solid at any height, you can't go through or over it */
+ fixed:[],walls:[],
+ rails:[[[[458.9,232.7],[455.1,237.8],[451.2,245.5],[449.9,254.5],[448.7,263.4],[449.3,272.4],[453.8,283.3],[460.2,291.6],[469.2,299.3],[484.5,306.3],[501.2,311.4],[521.6,314],[543.4,314.6],[568.4,317.2],[586.9,321],[603.6,330],[612.5,340.2],[620.2,353.1],[622.8,366.5],[620.9,383.8],[613.2,396.6],[607.4,406.8],[595.9,414.5]],36,"curve","Neon rail",1],[[[701,328],[706,338],[711,361],[711,395],[709,432],[664,510],[663,528]],36,"rail","Handrail"],[[[736,328],[740.9,346.7],[744,361],[744,395],[744,435],[697,520],[696,541]],36,"rail","Handrail"],[[[488.9,657.5],[537.3,619.5],[570.1,614.3],[616.7,571.1]],36,"rail","Handrail",1],[[[597.7,737],[627.1,707.6],[663.4,681.7],[694.5,669.6]],30,"curve","Neon arch",1],[[[461.8,998.1],[581.8,927]],28,"slant","Slant rail"],[[[494.5,1028],[618.8,953]],28,"slant","Slant rail"],[[[353,318],[319,338],[295,355],[267,378],[243,397],[242,398]],36,"rail","Handrail"],[[[422,447],[422,535]],40,"rail","Handrail",1],[[[423.9,773.3],[423.9,872.4]],40,"rail","Handrail",1],[[[260.6,692.3],[301.5,653.6],[360.3,623.9]],40,"rail","Handrail",1]],
  spot:[405,985],lim:[36,796,84,1195],fenceB:[30,1175,802,1235],spawn:[415,1105],goose:[[415,700],[300,1000]],vq:[0]}];
 function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push({id:++n,kind,name,x:f(x),y:f(y)});return n;};
   POOLS=M.pools.map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return{p,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};});
@@ -224,6 +223,7 @@ function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push(
     const r={...q,x0:f(q.b[0]),y0:f(q.b[1])+q.h*K,x1:f(q.b[2]),y1:f(q.b[3]),deck:f(q.deck||0),rg:q.rg&&q.rg.map(f)};
     if(q.fl){const cx=f(q.fl[0]),a=f(q.fl[1]),b=f(q.fl[2]);r.x0=cx-b;r.x1=cx+b;r.ins=(x,y)=>{if(y<r.y0||y>r.y1)return false;const t=(y-r.y0)/(r.y1-r.y0);return Math.abs(x-cx)<=a+(b-a)*t*t;};} // flared, curved sides
     return r;});
+  RAMPS.forEach(q=>{if(q.pm)q.pmw=q.pm.map(p=>[f(p[0]),f(p[1])]);});
   RAMPS.forEach((q,i)=>{if(q.sub!=null)return;q.id=obj('ramp',({quarter:'Quarter pipe',bank:'Quarter ramp',corner:'Quarter ramp',kicker:'Kicker'})[q.spot]+' '+(i+1),(q.x0+q.x1)/2/F,((q.y0+q.y1)/2-q.h*K/2)/F);});
   RAMPS.forEach(q=>{if(q.sub!=null&&q.sub!==99)q.id=RAMPS[q.sub].id;});
   BOXES=M.boxes.map(b=>({...b,cx:f(b.cx),cy:f(b.cy),hw:f(b.hw),hh:f(b.hh)}));BOXES.forEach((b,i)=>b.id=obj('box','Funbox '+(i+1),b.cx/F,(b.cy-b.z*K/2)/F));RAMPS.forEach(q=>{if(q.sub===99)q.id=BOXES[BOXES.length-1].id;});
@@ -231,6 +231,7 @@ function loadPark(M){PARK=M;OBJ=[];let n=0;const obj=(kind,name,x,y)=>{OBJ.push(
   FIXED=M.fixed.map(([ax,ay,bx,by,r,z],i)=>{const o=[f(ax),f(ay),f(bx),f(by),f(r),z];o.id=obj('fixed','Fixed object '+(i+1),(ax+bx)/2,(ay+by)/2-z*K/F/2);return o;});
   STAIRS=M.stairs.map((a,i)=>({x0:f(a[0]),y0:f(a[1]),x1:f(a[2]),y1:f(a[3]),id:obj('stairs','Stairs '+(i+1),(a[0]+a[2])/2,(a[1]+a[3])/2)}));
   const WALLS=(M.walls||[]).map(([ax,ay,bx,by,r,z],i)=>{const o=[f(ax),f(ay)+z*K,f(bx),f(by)+z*K,f(r),z];o.id=obj('wall','Wall '+(i+1),(ax+bx)/2,(ay+by)/2);return o;});
+  BLK=(M.blk||[]).map((p,i)=>{const w=p.map(q=>[f(q[0]),f(q[1])]),xs=w.map(q=>q[0]),ys=w.map(q=>q[1]),b={p:w,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};b.id=obj('wall','Wall '+(i+1),(b.x0+b.x1)/2/F,(b.y0+b.y1)/2/F);return b;});
   SOLIDS=LEDGES.map(l=>[l.a[0],l.a[1],l.b[0],l.b[1],l.r,l.z]).concat(FIXED,WALLS);
   VERTS=[];PIPES.forEach(q=>{VERTS.push({x:q.l,d:1,f:(x,y)=>inR(q,x,y),z:q.h,s:'pipe',q},{x:q.r,d:-1,f:(x,y)=>inR(q,x,y),z:q.h,s:'pipe',q});});
   for(const i of M.vq||[]){const q=RAMPS[i];VERTS.push({x:q.x0+q.deck,d:1,f:(x,y)=>inR(q,x,y),z:q.h,s:'quarter',q});}
@@ -386,7 +387,9 @@ function step(dt){
 }
 const deckAt=(x,y)=>{const pp=pipeAt(x,y);if(pp&&(x<pp.l||x>pp.r))return true;const rp=rampAt(x,y);if(rp&&rp.deck>0){if(rp.dir==='W')return x<rp.x0+rp.deck;if(rp.dir==='E')return x>rp.x1-rp.deck;if(rp.dir==='N')return y<rp.y0+rp.deck;if(rp.dir==='S')return y>rp.y1-rp.deck;}return false;};
 const fenceAt=(x,y)=>FENCE.some(s=>segD(x,y,[s[0],s[1]],[s[2],s[3]])<s[4]);
-const walled=(x,y)=>deckAt(x,y)||fenceAt(x,y); // pipe decks and the keep fences: you can't ollie or fly onto them, from any height
+const blkAt=(x,y)=>BLK.find(b=>x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1&&inPoly(b.p,x,y));
+const walled=(x,y)=>deckAt(x,y)||fenceAt(x,y)||(!!blkAt(x,y)&&!rampAt(x,y)&&!inBox(x,y)); // traced walls don't apply on a ramp surface or a box top (their drawn outline overlaps it)
+const pathWalled=(x0,y0,x1,y1)=>{if(walled(x0,y0))return false;const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/2));for(let i=1;i<=n;i++){const t=i/n;if(walled(x0+(x1-x0)*t,y0+(y1-y0)*t))return true;}return false;}; // sampled along the move so a thin traced wall can't be skipped at speed // pipe decks and the keep fences: you can't ollie or fly onto them, from any height
 const vertAt=(x,dt)=>P.vz>110?VERTS.find(v=>v.f(x,P.y)&&(v.d>0?x<v.x+9+Math.abs(P.vx)*dt*2:x>v.x-9-Math.abs(P.vx)*dt*2)&&P.vx*v.d<0):null; // the pipe wall you are riding up, if you are
 function launchVert(pv){P.vz=Math.max(P.vz*1.25,400+30*eqW());P.x=pv.x+pv.d*2;P.vx=pv.d*8;P.vy*=.12;P.z=pv.z;takeoff(pv.s);P.vert=true;P.vp=pv;snd.pop();}
 function move(dt){
@@ -394,11 +397,12 @@ function move(dt){
   for(const ax of['x','y']){const v='v'+ax,n=P[ax]+P[v]*dt,h=ax==='x'?ground(n,P.y):ground(P.x,n);
     const lo=ax==='x'?LIM.x0:LIM.y0,hi=ax==='x'?LIM.x1:LIM.y1;
     if(ax==='x'&&!P.air&&h-P.z>14){const pv=vertAt(n,dt);if(pv){launchVert(pv);break;}} /* a fast rider reaches the steep wall before the lip: that is a launch, not a bump, so he never bounces off or leaves over the top */
-    const nx=ax==='x'?n:P.x,ny=ax==='x'?P.y:n,wl=walled(nx,ny)&&!walled(P.x,P.y);
+    const nx=ax==='x'?n:P.x,ny=ax==='x'?P.y:n,wl=pathWalled(P.x,P.y,nx,ny);
     if(n<lo||n>hi||h-P.z>14||wl){if(Math.abs(P[v])>120){snd.land();shake=Math.max(shake,3);puff(P.x,P.y,P.z,3);}P[v]*=-.55;P.lock=Math.max(P.lock,.12);}else P[ax]=n;}
   const h=ground(P.x,P.y);
   if(!P.air){const bz=z0+(P.vz-CFG.gravity*dt)*dt;
-    if(h<bz-.22||h<z0-12){ // ground dropped away: we are flying
+    const gl=(()=>{const q=rampAt(P.x,P.y);return q&&q.glue;})();
+    if(!gl&&(h<bz-.22||h<z0-12)){ // ground dropped away: we are flying
       const pipe=vertAt(P.x,dt); // the window grows with speed so a fast or choppy frame can't skip past the lip and fly out the top
       if(pipe)launchVert(pipe);
       else{const was=spotAt(P.x-P.vx*.04,P.y-P.vy*.04);if(was==='pool'&&P.vz>130){P.vz=Math.min(560,P.vz*1.1);P.vx*=.6;P.vy*=.6;snd.pop();}
