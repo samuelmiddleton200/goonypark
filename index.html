@@ -173,8 +173,8 @@ const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 function edgeRamp(q){const sh=q.h*K/F,b0=q.base[0].slice(),b1=q.base[1].slice(),[l0,l1]=q.lip;if(q.bl){b0[1]+=sh;b1[1]+=sh;}const L0=[l0[0],l0[1]+sh],L1=[l1[0],l1[1]+sh],A=[(b0[0]+b1[0])/2,(b0[1]+b1[1])/2],B=[(L0[0]+L1[0])/2,(L0[1]+L1[1])/2];
   let ex=b1[0]-b0[0],ey=b1[1]-b0[1];const el=Math.hypot(ex,ey);ex/=el;ey/=el;let nx=ey,ny=-ex;if((B[0]-A[0])*nx+(B[1]-A[1])*ny<0){nx=-nx;ny=-ny;}
   const len=(B[0]-A[0])*nx+(B[1]-A[1])*ny,M=[(A[0]+B[0])/2,(A[1]+B[1])/2];
-  if(q.sk)return{A,B,ex,ey,sk:1,w:(el+Math.hypot(l1[0]-l0[0],l1[1]-l0[1]))/2,h:q.h,curve:q.curve,spot:q.spot,name:q.name,pm:q.pm,glue:q.glue,gmul:q.gmul,carry:q.carry,lane:q.lane};
-  return{A:[M[0]-nx*len/2,M[1]-ny*len/2],B:[M[0]+nx*len/2,M[1]+ny*len/2],w:(el+Math.hypot(l1[0]-l0[0],l1[1]-l0[1]))/2,h:q.h,curve:q.curve,spot:q.spot,name:q.name,flat:q.flat,sub:q.sub,pm:q.pm,glue:q.glue,gmul:q.gmul,carry:q.carry,lane:q.lane};}
+  if(q.sk)return{A,B,ex,ey,sk:1,w:(el+Math.hypot(l1[0]-l0[0],l1[1]-l0[1]))/2,h:q.h,curve:q.curve,spot:q.spot,name:q.name,pm:q.pm,glue:q.glue,gmul:q.gmul,carry:q.carry,lane:q.lane,kick:q.kick,far:q.far};
+  return{A:[M[0]-nx*len/2,M[1]-ny*len/2],B:[M[0]+nx*len/2,M[1]+ny*len/2],w:(el+Math.hypot(l1[0]-l0[0],l1[1]-l0[1]))/2,h:q.h,curve:q.curve,spot:q.spot,name:q.name,flat:q.flat,sub:q.sub,pm:q.pm,glue:q.glue,gmul:q.gmul,carry:q.carry,lane:q.lane,kick:q.kick,far:q.far};}
 const MAPS=[
 {name:'Day park',img:'map.jpg',pools:[[[136,434],[154,476],[197,508],[293,521],[359,573],[437,583],[475,573],[516,545],[555,464],[577,452],[638,443],[671,424],[692,394],[696,355],[666,305],[610,281],[552,283],[480,324],[437,327],[358,284],[293,280],[234,300],[183,340],[146,383]],[[1312,989],[1321,1045],[1353,1076],[1424,1110],[1448,1187],[1483,1214],[1528,1227],[1589,1224],[1626,1208],[1685,1152],[1779,1121],[1816,1071],[1811,1022],[1770,979],[1714,960],[1629,961],[1556,913],[1499,897],[1435,899],[1379,916],[1334,948]],[[266,1602],[219,1622],[188,1659],[186,1706],[231,1760],[234,1785],[172,1841],[159,1876],[162,1911],[178,1909],[222,1955],[341,1974],[385,1954],[407,1932],[431,1846],[512,1836],[549,1821],[576,1793],[591,1793],[597,1745],[579,1715],[540,1688],[508,1678],[431,1677],[358,1610],[315,1599]],[[1832,2611],[1800,2578],[1760,2563],[1660,2564],[1480,2668],[1461,2694],[1459,2728],[1482,2764],[1527,2789],[1573,2798],[1639,2790],[1815,2686],[1836,2655]]],
  pipes:[[600,82,799,187,80,34,38],[54,380,185,456,60,21,42]],ramps:[{b:[50,1018,180,1135],dir:'W',h:90,deck:59,curve:1,spot:'quarter'},{A:[703.2,596.3],B:[728.5,550.9],w:79,h:70,curve:1,spot:'bank'},{base:[[498.8,996.9],[563.8,1034.6]],lip:[[541.9,932.7],[599.6,961.5]],h:80,curve:1,spot:'corner'},
@@ -205,7 +205,7 @@ const MAPS=[
   {b:[502,1090,760,1122],dir:'S',h:35,deck:0,curve:1,spot:'bank',pm:[[524.1,1101.1],[522.4,1119.3],[556.6,1119.8],[594,1108.8],[666.8,1109.9],[710.3,1097.3],[743.9,1061.4],[747.2,973.3],[733.4,986.5],[700.4,992],[700.4,1050.4],[689.4,1074.7],[667.3,1087.3],[621,1090.1],[594,1089.5],[554.9,1102.2]]}, /* 2 bottom-right: brown band along the bottom */
   {b:[197,114,382,246],dir:'W',h:210,deck:0,curve:3,spot:'bank',carry:1,lane:'y'}, /* 3 mega jump: side ramp up to the deck */
   {base:[[90,360],[174,360]],lip:[[100,165],[165,165]],h:210,curve:3,spot:'bank',gmul:1.25,glue:1,lane:'x'}, /* 4 mega jump: drop in from the deck (one smooth hill, glued to the ground) */
-  {base:[[90,360],[174,360]],lip:[[88,456],[176,456]],h:165,curve:1,spot:'bank',carry:1,lane:'x'}, /* 5 mega jump: launch lip */
+  {base:[[90,360],[174,360]],lip:[[88,456],[176,456]],h:165,curve:1,spot:'bank',carry:1,lane:'x',kick:1.6,far:1.25}, /* 5 mega jump: launch lip */
   {base:[[82,752],[188,752]],lip:[[88,622],[182,622]],h:60,curve:1,spot:'kicker'}, /* 6 wood kicker south of the pit */
   {base:[[545,470],[545,522]],lip:[[484,455],[484,507]],h:40,curve:0,spot:'kicker',pm:[[525.2,460.6],[545,522],[484.2,501.3],[481.8,447.7]]}, /* 7 wedge right of the center-top stairs */
   {base:[[536,812],[536,858]],lip:[[496,785],[496,831]],h:70,curve:0,spot:'kicker',pm:[[505.9,783.7],[549.5,796.1],[546.7,868.6],[489.3,867.7],[489.3,824.5],[505.9,825]]}, /* 8 wedge right of the center-low stairs */
@@ -427,7 +427,7 @@ function move(dt){
       const pipe=vertAt(P.x,dt); // the window grows with speed so a fast or choppy frame can't skip past the lip and fly out the top
       if(pipe)launchVert(pipe);
       else{const was=spotAt(P.x-P.vx*.04,P.y-P.vy*.04);if(was==='pool'&&P.vz>130){P.vz=Math.min(560,P.vz*1.1);P.vx*=.6;P.vy*=.6;snd.pop();}
-        if(was==='box'&&P.vz>60)P.vz=Math.min(430,P.vz*1.9+70);if((was==='bank'||was==='corner')&&P.vz>90)P.vz=Math.min(340,P.vz*1.5);P.z=bz;takeoff(was);}
+        if(was==='box'&&P.vz>60)P.vz=Math.min(430,P.vz*1.9+70);if((was==='bank'||was==='corner')&&P.vz>90){const lip=rampAt(P.x-P.vx*.04,P.y-P.vy*.04)||{},k=lip.kick||1,m=lip.far||1;P.vz=Math.min(340*k,P.vz*1.5*k);P.vx*=m;P.vy*=m;} /* kick: a higher launch off the mega jump, far: a longer one */P.z=bz;takeoff(was);}
     }else{const sp=Math.hypot(P.vx,P.vy),dz=h-z0;if(Math.abs(dz)>sp*dt*1.6+.5&&!pipeAt(P.x,P.y)&&!poolAt(P.x,P.y)){P.z=h;P.vz=Math.max(-200,Math.min(P.vz,120));} /* a sudden step in the ground (an edge, a wall top) is a step, not a slope: it must not turn into a huge upward speed */else{P.vz+=(Math.max(-650,Math.min(650,dz/dt))-P.vz)*Math.min(1,dt*60);P.z=h;}}
   }else{P.z+=P.vz*dt;if(P.z<=h||(P.vz<60&&P.z<74&&inCouch(P.x,P.y)))land(h);}
 }
