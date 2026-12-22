@@ -121,10 +121,15 @@ const MPH=19; // 1 mph = 19 world px per second. A push is +3 mph, rolling loses
 const eqW=()=>{const o=Math.min(3,save.up.wheels||0);return save.wheel==null?o:Math.min(save.wheel,o)}; // the wheel set you have on (any one you own)
 const WHEELS=[{n:'Standard White',a:'75A',mph:12,c:'#f4f0e6'},{n:'All Terrain',a:'88A',mph:14,c:'#3d8bff'},{n:'Spitfires',a:'96A',mph:17,c:'#e23b3b'},{n:'Pro-Formula',a:'83B',mph:20,c:'#26242b'}]; // top speed by wheel set
 const CFG={cruise:175,wheelStep:11,accel:420,turn:5.2,gravity:900,ollieMin:190,ollieMax:280,goosePots:3};
-const TRICKS={ // t: seconds it takes, pay: dollars, sw: swipes (f forward, b back, s sideways, h hold)
- kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},shove:{n:'Shove-it',t:.36,pay:2,sw:'d',air:1},spin:{n:'360',t:.56,pay:4,sw:'s',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
- front:{n:'Front flip',t:.60,pay:10,sw:'ur',air:3},back:{n:'Backflip',t:.60,pay:10,sw:'ul',air:3},spin2:{n:'720',t:.95,pay:12,sw:'dr',air:4},christ:{n:'Christ air',t:.85,pay:15,sw:'dl',air:4}};
-const BIG={ur:'front',ul:'back',dr:'spin2',dl:'christ'}; // diagonal swipes are the big tricks
+const TRICKS={ // t: seconds it takes, pay: dollars, sw: the one-finger stroke (u d l r = straight, ur ul dr dl = diagonal, '>' = then), h = hold
+ kick:{n:'Kickflip',t:.40,pay:2,sw:'u',air:1},spin:{n:'360',t:.56,pay:4,sw:'r',air:2},grab:{n:'Grab',t:.3,pay:6,sw:'h',air:2},
+ varial:{n:'Varial flip',t:.46,pay:8,sw:'u>r',air:2},hard:{n:'Hardflip',t:.46,pay:8,sw:'u>l',air:2},imposs:{n:'Impossible',t:.5,pay:9,sw:'d>r',air:2},bigspin:{n:'Bigspin',t:.62,pay:9,sw:'d>l',air:2},
+ front:{n:'Front flip',t:.60,pay:10,sw:'ur',air:3},back:{n:'Backflip',t:.60,pay:10,sw:'ul',air:3},spin2:{n:'720',t:.95,pay:12,sw:'dr',air:4},christ:{n:'Christ air',t:.85,pay:15,sw:'dl',air:4},
+ super:{n:'Superman',t:.75,pay:14,sw:'ur>r',air:3},tuck:{n:'Tuck knee',t:.7,pay:14,sw:'ul>l',air:3},airwalk:{n:'Airwalk',t:.95,pay:16,sw:'dr>r',air:4},stale:{n:'Stalefish',t:.9,pay:18,sw:'dl>l',air:4},
+ nine:{n:'900',t:1.2,pay:25,sw:'ur>dr>ur',air:4}};
+const GEST={};for(const k in TRICKS)if(k!=='grab')GEST[TRICKS[k].sw]=k; // stroke -> trick
+const DIRS=['r','dr','d','dl','l','ul','u','ur'],dirOf=a=>DIRS[(Math.round(a/(Math.PI/4))+8)%8];
+const SPN={spin:6.2832,bigspin:6.2832,stale:6.2832,spin2:12.566,airwalk:12.566,nine:15.708},KB={kick:1,varial:1,hard:1,imposs:1,bigspin:1},CH={christ:1,super:1,stale:1},ROLL={kick:6.2832,varial:6.2832,hard:-6.2832,imposs:12.566},YAW={varial:Math.PI,hard:Math.PI,bigspin:6.2832};
 const UPS={wheels:{n:'Wheels',d:'Faster top speed'},board:{n:'Board',d:'Bigger jumps'},pads:{n:'Pads',d:'Get away with sloppier landings'},style:{n:'Style',d:'Tricks pay 25% more'}};
 const MAXLV=6,maxLv=k=>k==='wheels'?3:MAXLV,TRUCK=25000,upCost=l=>Math.round(60*Math.pow(1.95,l)/5)*5;
 /* ====== THE PARK (world units = picture pixels at 2048 x 3072; the picture itself is 4096 x 6144) ====== */
@@ -287,10 +292,10 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(tut)return; 
   /* each finger does its own job: the stick finger and the jump finger never touch the push/swipe finger (sw) */
   if(isStick){stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.x=stick.y=0;}
   else if(isBtn){btn.id=e.pointerId;press();}
-  else if(!(sw&&sw.top&&low))sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*.75};});
-cv.addEventListener('pointermove',e=>{if(sw&&e.pointerId===sw.id){const[x,y]=pos(e);sw.lx=x;sw.ly=y;if(!P.air||P.bail){sw.x=x;sw.y=y;sw.fired=false;}else if(!sw.fired&&Math.hypot(x-sw.x,y-sw.y)>24){sw.fired=true;sw.t=T;trails.push({x0:sw.x,y0:sw.y,x1:x,y1:y,t:0,id:sw.id});swipe(x-sw.x,y-sw.y);}else if(sw.fired){const q=trails[trails.length-1];if(q&&q.id===sw.id&&q.t<.12){q.x1=x;q.y1=y;}}return;}if(e.pointerId!==stick.id||!stick.on)return;const[x,y]=pos(e);let dx=x-stick.ox,dy=y-stick.oy,l=Math.hypot(dx,dy);
+  else if(!(sw&&sw.top&&low)){sw={id:e.pointerId,x,y,fired:false,t:T,top:y<H*.75};resetStroke(sw,x,y);}});
+cv.addEventListener('pointermove',e=>{if(sw&&e.pointerId===sw.id){const[x,y]=pos(e);sw.lx=x;sw.ly=y;if(!P.air||P.bail){sw.x=x;sw.y=y;sw.fired=false;resetStroke(sw,x,y);}else strokeMove(x,y);return;}if(e.pointerId!==stick.id||!stick.on)return;const[x,y]=pos(e);let dx=x-stick.ox,dy=y-stick.oy,l=Math.hypot(dx,dy);
   if(l>52){dx=dx/l*52;dy=dy/l*52;} /* the knob stays inside the ring; the ring itself never moves */ stick.x=dx/52;stick.y=dy/52;});
-const up=e=>{if(e.pointerId===stick.id){stick.on=false;stick.id=null;stick.x=stick.y=0;}if(sw&&e.pointerId===sw.id){sw=null;if(P.trick&&P.trick.k==='grab')P.trick.let=true;}if(e.pointerId===btn.id){btn.id=null;release();}};
+const up=e=>{if(e.pointerId===stick.id){stick.on=false;stick.id=null;stick.x=stick.y=0;}if(sw&&e.pointerId===sw.id){strokeCommit(sw);sw=null;if(P.trick&&P.trick.k==='grab')P.trick.let=true;}if(e.pointerId===btn.id){btn.id=null;release();}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.card'))e.preventDefault();},{passive:false});
 const keys={};const kd=()=>{stick.x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);stick.y=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);};
@@ -306,29 +311,39 @@ function ollie(){jumpN++;P.squash=0;snd.pop();
   if(P.grind){endGrind();P.vz=jumpV(jumpFt()*.93);}else{P.vz=Math.max(0,P.vz)*.6+jumpV(jumpFt());}
   takeoff();P.held=false;puff(P.x,P.y,P.z,5);P.charge=0;}
 function spotAt(x,y){const r=rampAt(x,y);return inPool(x,y)?'pool':inPipe(x,y)?'pipe':r?r.spot:inBox(x,y)?'box':null;}
-function takeoff(spot){P.vert=false;P.vp=null;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,600);}
+function takeoff(spot){P.vert=false;P.vp=null;P.air0=P.head;P.q=null;P.lastSw=null;P.held=btn.on;if(sw&&sw.lx!=null){sw.x=sw.lx;sw.y=sw.ly;resetStroke(sw,sw.lx,sw.ly);}P.air=true;P.airT=0;P.trick=null;P.done=[];P.grabPay=0;P.held2=0;P.grindCd=.12;P.y0=P.y;P.from=spot||spotAt(P.x-P.vx*.03,P.y-P.vy*.03)||null;P.vz=Math.min(P.vz,600);}
 const isFlip=k=>k==='back'||k==='front';
 function airLeft(){const h=P.z-ground(P.x,P.y);return(P.vz+Math.sqrt(Math.max(0,P.vz*P.vz+2*CFG.gravity*Math.max(0,h))))/CFG.gravity;}
-const kindOf=d=>BIG[d]||(d==='l'?'kick':d==='r'?'shove':'spin'); // swipe up = kickflip, down = shove-it, left or right = 360
 const begin=(k,dir,a=0,sgn=1)=>{P.trick={k,dir,a,sgn,off:-a,t:0};snd.whoosh();};
-function swipe(dx,dy){ // swipes mean what the arrows say on the screen, whichever way he is facing
-  if(!P.air||P.bail)return;
-  const ang=Math.abs(Math.atan2(Math.abs(dy),Math.abs(dx)))*180/Math.PI; // 0 = sideways, 90 = vertical
-  let dir;if(ang>25&&ang<65)dir=(dy<0?'u':'d')+(dx>0?'r':'l'); // diagonal = big trick: ur front flip, ul backflip, dr 720, dl Christ air
-  else dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'f':'b'):(dy>0?'r':'l'); // right = f, left = b, down = r, up = l
-  if(P.trick){P.q={dir,t:T};return;}
-  if(airLeft()<.15)return;start(dir);}
-function start(dir){begin(kindOf(dir),dir,0,dir==='b'||dir==='ul'||dir==='dl'?-1:1);if(BIG[dir])P.trick.big=true;}
+function swipe(dx,dy){if(!P.air||P.bail)return;fire(GEST[dirOf(Math.atan2(dy,dx))]);} // keyboard / tutorial: one straight swipe
+function fire(k){if(!k)return;if(P.trick){P.q={k,t:T};return;}if(airLeft()<.15)return;startTrick(k);}
+function startTrick(k){const w=TRICKS[k].sw.split('>').pop();begin(k,w,0,w.includes('l')?-1:1);if(k!=='kick'&&k!=='spin')P.trick.big=true;}
+/* ONE finger stroke = up to 3 segments (a sharp turn starts the next one). It is read when you lift, pause, or after a beat with no new turn. */
+const dp=(p,a,b,e,keep)=>{let m=0,k=-1;const A=p[a],B=p[b],L=Math.hypot(B[0]-A[0],B[1]-A[1])||1;for(let i=a+1;i<b;i++){const d=Math.abs((B[0]-A[0])*(A[1]-p[i][1])-(A[0]-p[i][0])*(B[1]-A[1]))/L;if(d>m){m=d;k=i;}}if(m>e){dp(p,a,k,e,keep);keep.push(k);dp(p,k,b,e,keep);}}; // Ramer-Douglas-Peucker: the corners of the path
+function resetStroke(s,x,y){s.pts=[[x,y]];s.lx=x;s.ly=y;s.fired=false;s.done=false;s.mv=T;s.ev=T;s.lastKey='';s.x0=x;s.y0=y;}
+function strokeMove(x,y){const s=sw;if(s.done||!s.pts)return;if(Math.hypot(x-s.lx,y-s.ly)>3){s.mv=T;s.lx=x;s.ly=y;}
+  const l=s.pts[s.pts.length-1];if(Math.hypot(x-l[0],y-l[1])>=5)s.pts.push([x,y]);
+  if(!s.fired&&Math.hypot(x-s.x0,y-s.y0)>=20){s.fired=true;s.t=T;s.ev=T;trails.push({x0:s.x0,y0:s.y0,x1:x,y1:y,t:0,id:s.id});}
+  else if(s.fired){const q=trails[trails.length-1];if(q&&q.id===s.id&&q.t<.12){q.x1=x;q.y1=y;}}}
+function strokeKey(s){const p=s.pts.slice();if(p.length>0&&(s.lx!==p[p.length-1][0]||s.ly!==p[p.length-1][1])&&Math.hypot(s.lx-p[p.length-1][0],s.ly-p[p.length-1][1])>=5)p.push([s.lx,s.ly]);
+  if(p.length<2)return[];const keep=[0];dp(p,0,p.length-1,11,keep);keep.push(p.length-1);const r=[];
+  for(let i=1;i<keep.length;i++){const A=p[keep[i-1]],B=p[keep[i]];if(Math.hypot(B[0]-A[0],B[1]-A[1])<22)continue;const d=dirOf(Math.atan2(B[1]-A[1],B[0]-A[0]));if(r[r.length-1]!==d)r.push(d);}return r.slice(0,3);}
+const hasLonger=k=>Object.keys(GEST).some(g=>g.startsWith(k+'>'));
+function strokeCommit(s){if(!s||s.done||!s.fired||!P.air||P.bail)return;s.done=true;const r=strokeKey(s);let k=null;
+  for(let n=r.length;n>0&&!k;n--)k=GEST[r.slice(0,n).join('>')]; // an unknown shape falls back to its longest known start
+  fire(k);}
+function strokeTick(){const s=sw;if(!s||s.done||!s.fired||!P.air||P.bail)return;const key=strokeKey(s).join('>');if(key!==s.lastKey){s.lastKey=key;s.ev=T;}
+  if((GEST[key]&&!hasLonger(key))||T-s.mv>.07||T-s.ev>.25)strokeCommit(s);}
 function trickStep(dt){const t=P.trick;if(!t)return;t.t+=dt;t.off*=Math.exp(-dt*12);
   // thumb still down after the swipe: turn it into a grab
-  if(sw&&sw.fired&&T-sw.t>.2&&!t.big&&t.k!=='grab'&&!P.q){P.trick={k:'grab',a:0,sgn:t.sgn,off:0,t:0,res:t,resK:1-t.a};P.lastSw=null;return;}
-  if(t.k==='grab'){if(!sw)t.let=true;if(!t.let){t.a=Math.min(1,t.a+dt/.12);P.held2=(P.held2||0)+dt;return;}t.a-=dt/.12;if(t.a>0)return;P.grabPay=(P.grabPay||0)+Math.round(Math.max(0,P.held2||0)*4);P.held2=0;}
+  if(sw&&sw.fired&&sw.done&&T-sw.t>.2&&T-sw.mv>.12&&!t.big&&t.k!=='grab'&&!P.q){P.trick={k:'grab',a:0,sgn:t.sgn,off:0,t:0,res:t,resK:1-t.a};P.lastSw=null;return;}
+  if(t.k==='grab'){if(!sw)t.let=true;if(!t.let){t.a=Math.min(1,t.a+dt/.12);P.held2=(P.held2||0)+dt;return;}t.a-=dt/.06;if(t.a>0)return;P.grabPay=(P.grabPay||0)+Math.round(Math.max(0,P.held2||0)*4);P.held2=0;}
   else{t.a+=dt/TRICKS[t.k].t;if(t.a<1)return;}
-  trickN++;P.done.push(t.k);P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const d=P.q.dir;P.q=null;start(d);}}
+  trickN++;P.done.push(t.k);P.trick=null;if(P.q&&T-P.q.t<.5&&airLeft()>.2){const k=P.q.k;P.q=null;startTrick(k);}}
 const trickPay=()=>P.done.reduce((s,k)=>s+TRICKS[k].pay,0)+(P.grabPay||0); // just the sum of what the tricks pay. The only multiplier is the chain one (each new kind of trick, +0.5)
 const trickA=t=>t?t.a+(t.off||0):0; // what you see
 const left=(t,k)=>t&&t.res&&t.res.k===k&&t.k!=='spin2'?t.resK*Math.exp(-11*t.t):0; // leftover turn from the trick it grew out of
-const spinOf=t=>!t?0:t.k==='spin'?trickA(t)*6.2832*t.sgn:t.k==='spin2'?trickA(t)*12.566*t.sgn:-left(t,'spin')*6.2832*t.res?.sgn||0;
+const spinOf=t=>!t?0:SPN[t.k]?trickA(t)*SPN[t.k]*t.sgn:-left(t,'spin')*6.2832*t.res?.sgn||0;
 const flipOf=t=>t&&isFlip(t.k)?trickA(t)*Math.PI*(t.k==='back'?2:-2):0;
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},outA=t=>t.k==='grab'?smooth(t.a):smooth(Math.min(t.a/.22,(1-t.a)/.22));
 /* ====== MONEY ====== */
@@ -376,7 +391,7 @@ function step(dt){
     if(PARK.tilt&&P.y>f(PARK.tilt[0])&&P.y<f(PARK.tilt[1])&&(PARK.tilt[3]==null||(P.x>f(PARK.tilt[3])&&P.x<f(PARK.tilt[4]))))P.vy+=PARK.tilt[2]*dt; // the middle of the street plaza runs downhill
     if(onStairs(P.x,P.y)){P.vx*=1-1.5*dt;P.vy*=1-1.5*dt;if(P.vy<90)P.vy+=700*dt;P.squash=.25+.2*Math.sin(T*60);}
   }else{P.airT+=dt;P.vz-=CFG.gravity*dt;if(P.held&&!btn.on){P.held=false;if(P.airT<.14){P.vz=Math.min(690,P.vz+130);snd.pop();}}if(P.airT>=.14)P.held=false;if(sl>.25&&!P.vert&&!(P.trick&&isFlip(P.trick.k))&&!P.done.some(isFlip)){P.vx+=stick.x*260*dt;P.vy+=stick.y*260*dt;}
-    trickStep(dt);
+    strokeTick();trickStep(dt);
     if(P.vert&&P.vp){const v=P.vp,d=v.d,q=v.q; /* straight-up launches always come back down into the pipe: never drift out over the lip or off the sides */
       if((P.x-v.x)*d<2){P.x=v.x+d*2;if(P.vx*d<8)P.vx=d*8;}
       if(P.vz<0&&P.vx*d<36)P.vx=d*36;
@@ -484,13 +499,13 @@ function tilt(p){ // stand square to whatever he is riding on
   return[P.x+x*c+ky*z*s+kx*d,P.y+y*c-kx*z*s+ky*d,P.z+z*c+(kx*y-ky*x)*s];}
 function pose(){
   const gr=P.grind,c=Math.max(P.crouch,P.squash*.85,P.air?(P.vz>60?.3:.5):.2),tr=P.trick;let fl=0,sn=0,kick=0;
-  fl=flipOf(tr);sn=spinOf(tr);if(tr&&(tr.k==='kick'||tr.k==='shove'))kick=Math.sin(tr.a*Math.PI);
-  const tuck=tr&&isFlip(tr.k)?Math.sin(tr.a*Math.PI):tr&&tr.k==='grab'?outA(tr):0,w=Math.sin(T*(gr?11:2.6))*(gr?5:1),ln=P.lean||0;
+  fl=flipOf(tr);sn=spinOf(tr);if(tr&&KB[tr.k])kick=Math.sin(tr.a*Math.PI);
+  const tuck=tr&&(isFlip(tr.k)||tr.k==='tuck')?Math.sin(tr.a*Math.PI):tr&&tr.k==='grab'?outA(tr):0,w=Math.sin(T*(gr?11:2.6))*(gr?5:1),ln=P.lean||0;
   const hip=33-14*c-3*tuck+kick*5,ch=hip+21-4*c,ft=6+kick*11,A=P.air&&!tr?1:0;
   const j=[[-1-3*c,-5*c,hip],[2+2*c,3*c,ch],[5+3*c,5*c,ch+15-2*c],[11+2*c,8+3*c,(hip+ft)/2+3],[13,0,ft],[-11-2*c,8+3*c,(hip+ft)/2+3],[-13,0,ft],
     [16,6+w,ch-5+A*7+(gr?5:0)+kick*6],[23,9+w*1.6,ch-12+A*21+(gr?14:0)+kick*16+c*2],[-13,5-w,ch-5+A*7+(gr?6:0)+kick*6],[-21,8-w*1.6,ch-14+A*20+(gr?16:0)+kick*16+c*3],[9+c,2+3*c,ch+3],[-6+2*c,2+3*c,ch+3]];
   if(tuck){j[8]=[j[8][0]*(1-tuck)+12*tuck,j[8][1],j[8][2]*(1-tuck)+(ft+6)*tuck];} // grabs the board
-  if(tr&&tr.k==='christ'){const e=outA(tr),to=(i,f,s,u)=>{j[i]=[j[i][0]+(f-j[i][0])*e,j[i][1]+(s-j[i][1])*e,j[i][2]+(u-j[i][2])*e];};
+  if(tr&&CH[tr.k]){const e=outA(tr),to=(i,f,s,u)=>{j[i]=[j[i][0]+(f-j[i][0])*e,j[i][1]+(s-j[i][1])*e,j[i][2]+(u-j[i][2])*e];};
     to(0,0,0,42);to(1,0,0,64);to(2,0,0,79);to(3,2.5,1,25);to(4,2.5,0,8);to(5,-2.5,1,25);to(6,-2.5,0,8);to(7,18,0,67);to(8,31,0,67);to(9,-18,0,67);to(10,-31,0,67);to(11,7,0,67);to(12,-7,0,67);} // a cross in the sky
   if(P.pushing>0){ // loose push: dig in low, shove back and lean into it, flick off the ground, drive the knee through, arms swinging, then settle (blended in and out of the normal stance)
     const p=Math.min(1,(P.pc||0)/1.0),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},mx=(a,b,t)=>a+(b-a)*t,n0=j.map(q=>q.slice());let fx,fu,L,dip;
@@ -650,9 +665,9 @@ function skaterParts(alpha){
   const t=P.trick,hd=P.head+spinOf(t),fl=flipOf(t);
   let bz=P.z+6,bx=P.x,by=P.y;if(fl){const u=-24,f2=-u*Math.sin(fl),u2=u*Math.cos(fl);bx+=f2*Math.cos(hd);by+=f2*Math.sin(hd);bz=P.z+30+u2;}
   const bh=P.grind?hd+(['bench','long','down'].includes(P.grind.r.spot)?1.35:0):hd;const J=pose(),up=Math.cos(fl)<0;
-  if(t&&t.k==='christ'){const e=outA(t),h=J[10],m=(a,b)=>a+(b-a)*e; // board goes out in his back hand
+  if(t&&CH[t.k]){const e=outA(t),h=J[10],m=(a,b)=>a+(b-a)*e; // board goes out in his back hand
     drawBody(J,alpha);drawBoard(m(bx,h[0]),m(by,h[1]),m(bz,h[2]-4),bh,0,e*1.5,alpha);return;}
-  const roll=t&&t.k==='kick'?t.a*6.2832:-left(t,'kick')*6.2832,yaw=t&&t.k==='shove'?t.a*Math.PI:-left(t,'shove')*Math.PI;
+  const roll=t&&ROLL[t.k]!=null?t.a*ROLL[t.k]:-left(t,'kick')*6.2832,yaw=t&&YAW[t.k]!=null?t.a*YAW[t.k]:-left(t,'shove')*Math.PI;
   if(up){drawBody(J,alpha);drawBoard(bx,by,bz,bh+yaw,roll,fl,alpha);}else{drawBoard(bx,by,bz+(t&&t.k==='grab'?outA(t)*7:0),bh+yaw,roll,fl||(P.air&&!t?.16:0),alpha);drawBody(J,alpha);}}
 function drawGoose(alpha=1){const X=goose.x,Y=goose.y-goose.z*K;g.save();g.translate(X,Y);g.scale(.82,.82);g.translate(-X,-Y);gooseParts(alpha);g.restore();}
 function gooseParts(alpha){const o=goose,ca=Math.cos(o.head),sa=Math.sin(o.head),w=Math.sin(o.t*22),mad=o.stun>0?0:1;
@@ -715,7 +730,7 @@ const TUTX=[ // the how-to is a 12 second demo: the game plays itself, 3 seconds
  {t:'Joystick',s:'Steer with your left thumb.',hl:'stick'},
  {t:'Push',s:'Hold the top of the screen to push.',hl:'top'},
  {t:'Jump',s:'Hold JUMP, let go to jump.',hl:'jump'},
- {t:'Tricks',s:'Swipe in the air. Straight = small tricks, diagonal = big tricks.',hl:'top'}];
+ {t:'Tricks',s:'Swipe in the air, in one motion. Straight = small, diagonal = big, bend it for style.',hl:'top'}];
 function tutRect(k){if(k==='stick')return[8,H*.75+6,W*.48-14,H/4-14];if(k==='top')return[4,4,W-8,H*.75-8];if(k==='jump')return[W-80-58,H-112-58,116,116];return null;}
 function tutShow(){const t=TUTX[tut.seg];$('tutT').textContent=t.t;$('tutS').textContent=t.s;$('tutDone').style.display='none';$('tutNext').style.display='none';
   const r=tutRect(t.hl),h=$('tutHL');if(r){h.style.left=r[0]+'px';h.style.top=r[1]+'px';h.style.width=r[2]+'px';h.style.height=r[3]+'px';h.style.borderRadius=t.hl==='jump'?'60px':'20px';h.classList.add('on');}else h.classList.remove('on');}
@@ -744,9 +759,15 @@ function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(tut)tutUpdat
 const AIRN=['','Small','Medium','Big','Huge'];let demoK='kick',demoT=0,demoH=null,demoAuto=0,fromSheet='start';
 const arrow=a=>'<svg viewBox="0 0 34 34" aria-hidden="true"><g transform="rotate('+a+' 17 17)"><path d="M4 12.5h13V5l13 12-13 12v-7.500H4z" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600" stroke-linejoin="round"/></g></svg>';
 const HOLD='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="none" stroke="#2b1a2e" stroke-width="2.600" stroke-dasharray="5 4"/><circle cx="17" cy="17" r="6.500" fill="#e2458f" stroke="#2b1a2e" stroke-width="2.600"/></svg>';
-const ICON={u:arrow(-90),d:arrow(90),f:arrow(0),b:arrow(180),ur:arrow(-45),ul:arrow(-135),dr:arrow(45),dl:arrow(135),s:arrow(180)+'<small>or</small>'+arrow(0),h:arrow(0)+HOLD};
-const SAY={u:'Swipe up',d:'Swipe down',f:'Swipe right',b:'Swipe left',ur:'Swipe up-right',ul:'Swipe up-left',dr:'Swipe down-right',dl:'Swipe down-left',s:'Left or right',h:'Any swipe, then hold'};
-function trickList(){$('tlist').innerHTML=Object.keys(TRICKS).map(k=>{const t=TRICKS[k];return'<button class="trk'+(k===demoK?' on':'')+'" data-k="'+k+'"><span class="ar">'+ICON[t.sw]+'</span><span class="nm">'+t.n+' $'+t.pay+(k==='grab'?'+':'')+'<small>'+SAY[t.sw]+'</small></span><span class="airm"><span><div>'+[1,2,3,4].map(i=>'<i class="'+(i<=t.air?'f':'')+'" style="height:'+(i*6)+'px"></i>').join('')+'</div>'+AIRN[t.air]+' air</span></span></button>';}).join('');}
+const VEC={r:[1,0],dr:[.7071,.7071],d:[0,1],dl:[-.7071,.7071],l:[-1,0],ul:[-.7071,-.7071],u:[0,-1],ur:[.7071,-.7071]},NM={u:'up',d:'down',l:'left',r:'right',ur:'up-right',ul:'up-left',dr:'down-right',dl:'down-left'};
+function icon(sw){if(sw==='h')return arrow(0)+HOLD; // one connected stroke, arrowhead at the end of the last leg
+  const ds=sw.split('>'),pts=[[0,0]];ds.forEach(d=>{const p=pts[pts.length-1];pts.push([p[0]+VEC[d][0],p[1]+VEC[d][1]]);});
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mnx=Math.min(...xs),mny=Math.min(...ys),sc=24/Math.max(Math.max(...xs)-mnx,Math.max(...ys)-mny,1),ox=17-(Math.max(...xs)-mnx)*sc/2,oy=17-(Math.max(...ys)-mny)*sc/2;
+  const P2=pts.map(p=>[ox+(p[0]-mnx)*sc,oy+(p[1]-mny)*sc]),e=P2[P2.length-1],v=VEC[ds[ds.length-1]],n=[-v[1],v[0]],h=[e[0]+v[0]*7,e[1]+v[1]*7];
+  const line=P2.slice(0,-1).concat([[e[0]-v[0]*1,e[1]-v[1]*1]]).map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' '),hd=[[e[0]+n[0]*6,e[1]+n[1]*6],h,[e[0]-n[0]*6,e[1]-n[1]*6]].map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' ');
+  return '<svg viewBox="0 0 34 34" aria-hidden="true"><polyline points="'+line+'" fill="none" stroke="#2b1a2e" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><polygon points="'+hd+'" fill="#2b1a2e" stroke="#2b1a2e" stroke-width="4" stroke-linejoin="round"/><polyline points="'+line+'" fill="none" stroke="#e2458f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polygon points="'+hd+'" fill="#e2458f" stroke="#e2458f" stroke-width="1" stroke-linejoin="round"/></svg>';}
+const swSay=sw=>sw==='h'?'Swipe, then hold':'Swipe '+sw.split('>').map(d=>NM[d]).join(', then ');
+function trickList(){$('tlist').innerHTML=Object.keys(TRICKS).map(k=>{const t=TRICKS[k];return'<button class="trk'+(k===demoK?' on':'')+'" data-k="'+k+'"><span class="ar">'+icon(t.sw)+'</span><span class="nm">'+t.n+' $'+t.pay+(k==='grab'?'+':'')+'<small>'+swSay(t.sw)+'</small></span><span class="airm"><span><div>'+[1,2,3,4].map(i=>'<i class="'+(i<=t.air?'f':'')+'" style="height:'+(i*6)+'px"></i>').join('')+'</div>'+AIRN[t.air]+' air</span></span></button>';}).join('');}
 $('tlist').onclick=e=>{const b=e.target.closest('.trk');if(!b)return;demoK=b.dataset.k;demoT=0;demoAuto=1;document.querySelectorAll('.trk').forEach(q=>q.classList.toggle('on',q===b));};
 document.querySelectorAll('[data-tricks]').forEach(b=>b.onclick=()=>{fromSheet=b.closest('.sheet').id;$(fromSheet).classList.remove('on');trickList();demoT=0;$('tricks').classList.add('on');$('tricks').firstChild.scrollTop=0;});
 $('tback').onclick=()=>{$('tricks').classList.remove('on');$(fromSheet).classList.add('on');};
