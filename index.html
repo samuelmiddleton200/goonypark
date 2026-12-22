@@ -30,10 +30,13 @@ h2{font-size:36px;color:var(--gold)}
 .go{width:100%;min-height:58px;border:0;border-radius:12px;background:var(--pink);color:#fff;font:400 27px Marker;margin-top:12px}
 .go.alt{background:var(--teal);color:#10242a}
 #demo{position:static;width:100%;height:136px;border-radius:12px;display:block;margin:8px 0}#tricks{background:#3a2839}#tnote{font-size:17px;margin:0 0 4px}
-.trk{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;margin-top:6px;padding:3px 12px;border:0;border-radius:12px;background:var(--cream);color:var(--ink);font:700 16px/1.15 Barlow;text-align:left}
-.trk.on{background:var(--gold)}.trk .ar{width:88px;display:flex;align-items:center;gap:3px;flex:none}.trk .ar svg{width:34px;height:34px;flex:none}.trk .ar small{font-size:15px}
-.trk .nm{flex:1;font-size:21px}.trk .nm small{display:block;font-size:15px}
-.trk .airm{width:70px;flex:none;text-align:center;font-size:14px}.trk .airm div{display:flex;gap:3px;align-items:flex-end;justify-content:center;height:24px}.trk .airm i{width:9px;border-radius:2px;background:rgba(43,26,46,.22)}.trk .airm i.f{background:var(--pink)}
+/* tricks menu: 16 tiles in a 4 x 4 grid that always fits, no scrolling */
+#tricks .card{display:flex;flex-direction:column;height:100%;overflow:hidden}
+#tricks h2,#tricks #demo,#tricks #tnote,#tricks #tback{flex:none}
+#tlist{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(3px,.8vh,7px)}
+.trk{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;padding:2px;border:0;border-radius:12px;background:var(--cream);color:var(--ink);font:700 clamp(11px,1.9vh,16px)/1.1 Barlow;text-align:center}
+.trk.on{background:var(--gold)}.trk .ar{display:flex;justify-content:center;gap:2px;flex:none}.trk .ar svg{width:clamp(18px,4.4vh,36px);height:clamp(18px,4.4vh,36px);flex:none}
+.trk .nm{max-width:100%;white-space:nowrap}
 .item{display:flex;width:100%;text-align:left;align-items:center;gap:12px;min-height:66px;border:0;border-radius:12px;margin-top:9px;padding:9px 13px;background:var(--cream);color:var(--ink);font:700 16px/1.2 Barlow}
 .item span{flex:1}.item strong{display:block;font-size:22px}.item em{font-style:normal;font-size:22px;background:var(--gold);border-radius:8px;padding:6px 10px}
 .item:disabled{background:#8d7a80;color:#2b1a2e}.item:disabled em{background:transparent}
@@ -49,13 +52,7 @@ h2{font-size:36px;color:var(--gold)}
 button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 /* tighter menus: everything scales with screen height so nothing needs scrolling */
 @media not all and (orientation:landscape) and (max-height:560px){
- #tricks .card{display:flex;flex-direction:column;height:100%;max-height:100%;overflow:hidden;justify-content:center}
- #tricks h2,#tricks #demo,#tricks #tnote,#tricks #tback{flex:none}
- #tricks #demo{height:clamp(56px,13vh,120px)}#tricks #tnote{margin:0 0 2px;font-size:clamp(11px,1.8vh,15px)}
- #tricks #tlist{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:clamp(2px,.5vh,5px)}
- #tricks .trk{flex:1 1 0;min-height:0;max-height:52px;margin:0;padding-top:0;padding-bottom:0}
- #tricks .trk .nm{font-size:clamp(14px,2.3vh,20px)}#tricks .trk .nm small{font-size:clamp(10px,1.6vh,14px)}
- #tricks .trk .ar svg{width:clamp(22px,3.8vh,32px);height:clamp(22px,3.8vh,32px)}
+ #tricks #demo{height:clamp(56px,14vh,136px)}
 }
 
 .sheet{padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 8px)}
@@ -64,8 +61,7 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
 .go{min-height:clamp(34px,5.8vh,58px);font-size:clamp(18px,3.1vh,27px);margin-top:clamp(5px,1.1vh,12px)}
 .go.red,.go.blk,.go.wht,.go.wood,.go.grn{margin-top:clamp(5px,1.1vh,14px);font-size:clamp(19px,3.3vh,30px);border-width:2px;box-shadow:0 3px 0 var(--ink)}
 #mback,#wback{font-size:clamp(19px,3.1vh,27px)!important;margin-top:clamp(5px,1.1vh,12px)!important}
-#demo{height:clamp(64px,16vh,136px);margin:clamp(3px,.8vh,8px) 0}#tnote{font-size:clamp(12px,2vh,17px)}
-.trk{min-height:clamp(32px,6vh,50px);margin-top:clamp(3px,.7vh,6px);padding:2px 10px}.trk .nm{font-size:clamp(15px,2.5vh,21px)}.trk .nm small{font-size:clamp(11px,1.7vh,15px)}
+#demo{height:clamp(64px,16vh,136px);margin:clamp(3px,.8vh,8px) 0}#tnote{font-size:clamp(12px,2vh,17px);min-height:2.4em;line-height:1.2}
 .item{min-height:clamp(38px,7vh,66px);margin-top:clamp(4px,1vh,9px);padding:clamp(4px,1vh,9px) 12px}.item strong,.item em{font-size:clamp(15px,2.6vh,22px)}.item{font-size:clamp(12px,1.9vh,16px)}
 #look{height:clamp(90px,22vh,250px);margin:clamp(3px,.8vh,8px) 0}
 .tab{padding:clamp(4px,1vh,9px) 4px;font-size:clamp(13px,2.1vh,17px)}
@@ -75,10 +71,12 @@ h1{font-size:clamp(34px,7.5vh,74px);margin-bottom:clamp(8px,2.2vh,34px)}h2{font-
  #start .card{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);column-gap:22px;align-content:center}
  #start .hd{grid-column:1;grid-row:1;margin:0 0 14px;align-self:center}#start .hd h1{margin:0}#start .how{grid-column:1}
  #start .go{grid-column:2;margin:3px 0}#start .go:nth-of-type(1){grid-row:1}#start .go:nth-of-type(2){grid-row:2}#start .go:nth-of-type(3){grid-row:3}#start .go:nth-of-type(4){grid-row:4}#start .go:nth-of-type(5){grid-row:5}
- #tlist,#items,#maplist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}#items>.how,#items>.wrow{grid-column:1/-1}
- #demo{height:26vh} .trk .airm{font-size:0;width:44px}.trk .ar{width:70px}
- #tricks .card{display:grid;grid-template-columns:34% 1fr;column-gap:14px;align-content:center}
+ #items,#maplist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}#items>.how,#items>.wrow{grid-column:1/-1}
+ #demo{height:26vh}
+ #tricks .card{display:grid;grid-template-columns:34% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:14px}
  #tricks h2,#tricks #demo,#tricks #tnote,#tricks #tback{grid-column:1}#tricks #tlist{grid-column:2;grid-row:1/span 4}
+ #tricks #demo{height:calc(100% - 8px);min-height:0;margin:4px 0}
+ .trk{flex-direction:row;gap:6px}.trk .ar svg{width:clamp(20px,8vh,32px);height:clamp(20px,8vh,32px)}.trk{font-size:clamp(11px,3.7vh,15px)}
  #ward .card{display:grid;grid-template-columns:38% 1fr;column-gap:14px;align-content:center}
  #ward h2,#ward #look,#ward #cash2,#ward #tabs,#ward #wback{grid-column:1}#ward #wlist{grid-column:2;grid-row:1/span 5;display:grid;grid-template-columns:1fr 1fr;column-gap:8px;align-content:start}
 }
@@ -770,13 +768,14 @@ function icon(sw){if(sw==='h')return arrow(0)+HOLD; // one connected stroke, arr
   const line=P2.slice(0,-1).concat([[e[0]-v[0]*1,e[1]-v[1]*1]]).map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' '),hd=[[e[0]+n[0]*6,e[1]+n[1]*6],h,[e[0]-n[0]*6,e[1]-n[1]*6]].map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' ');
   return '<svg viewBox="0 0 34 34" aria-hidden="true"><polyline points="'+line+'" fill="none" stroke="#2b1a2e" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><polygon points="'+hd+'" fill="#2b1a2e" stroke="#2b1a2e" stroke-width="4" stroke-linejoin="round"/><polyline points="'+line+'" fill="none" stroke="#e2458f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polygon points="'+hd+'" fill="#e2458f" stroke="#e2458f" stroke-width="1" stroke-linejoin="round"/></svg>';}
 const swSay=sw=>sw==='h'?'Swipe, then hold':'Swipe '+sw.split('>').map(d=>NM[d]).join(', then ');
-function trickList(){$('tlist').innerHTML=Object.keys(TRICKS).map(k=>{const t=TRICKS[k];return'<button class="trk'+(k===demoK?' on':'')+'" data-k="'+k+'"><span class="ar">'+icon(t.sw)+'</span><span class="nm">'+t.n+' $'+t.pay+(k==='grab'?'+':'')+'<small>'+swSay(t.sw)+'</small></span><span class="airm"><span><div>'+[1,2,3,4].map(i=>'<i class="'+(i<=t.air?'f':'')+'" style="height:'+(i*6)+'px"></i>').join('')+'</div>'+AIRN[t.air]+' air</span></span></button>';}).join('');}
-$('tlist').onclick=e=>{const b=e.target.closest('.trk');if(!b)return;demoK=b.dataset.k;demoT=0;demoAuto=1;document.querySelectorAll('.trk').forEach(q=>q.classList.toggle('on',q===b));};
+function showTrick(){const t=TRICKS[demoK];document.querySelectorAll('.trk').forEach(q=>q.classList.toggle('on',q.dataset.k===demoK));$('tnote').innerHTML='<b>'+t.n+':</b> '+swSay(t.sw).toLowerCase().replace('s','S')+' · '+AIRN[t.air].toLowerCase()+' air';}
+function trickList(){$('tlist').innerHTML=Object.keys(TRICKS).map(k=>{const t=TRICKS[k];return'<button class="trk" data-k="'+k+'" aria-label="'+t.n+', '+swSay(t.sw)+'"><span class="ar">'+icon(t.sw)+'</span><span class="nm">'+t.n+'<br>$'+t.pay+(k==='grab'?'+':'')+'</span></button>';}).join('');showTrick();}
+$('tlist').onclick=e=>{const b=e.target.closest('.trk');if(!b)return;demoK=b.dataset.k;demoT=0;demoAuto=1;showTrick();};
 document.querySelectorAll('[data-tricks]').forEach(b=>b.onclick=()=>{fromSheet=b.closest('.sheet').id;$(fromSheet).classList.remove('on');trickList();demoT=0;$('tricks').classList.add('on');$('tricks').firstChild.scrollTop=0;});
 $('tback').onclick=()=>{$('tricks').classList.remove('on');$(fromSheet).classList.add('on');};
 function demo(dt){ // the real skater doing the trick on a loop
   const c=$('demo'),w=c.clientWidth,h=c.clientHeight;if(!w)return;if(c.width!==Math.round(w*D)){c.width=w*D;c.height=h*D;}
-  const x=c.getContext('2d'),tk=TRICKS[demoK],hold=demoK==='grab'?.55:tk.t,air=hold+.36,loop=air+.5;T+=dt;demoT+=dt;if(demoT>loop){demoT-=loop;if(!demoAuto){const ks=Object.keys(TRICKS);demoK=ks[(ks.indexOf(demoK)+1)%ks.length];document.querySelectorAll('.trk').forEach(q=>q.classList.toggle('on',q.dataset.k===demoK));}}
+  const x=c.getContext('2d'),tk=TRICKS[demoK],hold=demoK==='grab'?.55:tk.t,air=hold+.36,loop=air+.5;T+=dt;demoT+=dt;if(demoT>loop){demoT-=loop;if(!demoAuto){const ks=Object.keys(TRICKS);demoK=ks[(ks.indexOf(demoK)+1)%ks.length];showTrick();}}
   const keepP=P,keepH=hair,keepG=g,u=demoT/air,a=(demoT-.18)/hold;
   P={x:0,y:0,z:u<1?4*24*u*(1-u):0,vx:200,vy:0,vz:0,head:0,air:u<1,crouch:u>=1?Math.max(0,1-Math.abs((demoT-air)/.5-.5)*2):0,squash:0,lean:0,nx:0,ny:0,trick:u<1&&a>0&&a<1?{k:demoK,a:demoK==='grab'?Math.min(1,a/.2,(1-a)/.2):a,sgn:1,off:0,t:1}:null};
   hair=demoH;g=x;hairStep(Math.min(.03,dt));demoH=hair;
