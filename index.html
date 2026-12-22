@@ -129,7 +129,7 @@ const AIRS=[0,.9,1.2,1.6],AIRN=['','Small','Medium','Huge','Moon'],PICK={};for(c
 const airLevel=sec=>AIRS.filter(a=>sec>=a).length; // 1..4
 const SPN={spin:6.2832,bigspin:6.2832,stale:6.2832,spin2:12.566,airwalk:12.566,nine:15.708},KB={kick:1,varial:1,hard:1,imposs:1,bigspin:1},CH={christ:1,super:1,stale:1},ROLL={kick:6.2832,varial:6.2832,hard:-6.2832,imposs:12.566},YAW={varial:Math.PI,hard:Math.PI,bigspin:6.2832};
 const UPS={wheels:{n:'Wheels',d:'Faster top speed'},board:{n:'Board',d:'Bigger jumps'},pads:{n:'Pads',d:'Get away with sloppier landings'},style:{n:'Style',d:'Tricks pay 25% more'}};
-const MAXLV=6,maxLv=k=>k==='wheels'?3:MAXLV,TRUCK=25000,upCost=l=>Math.round(60*Math.pow(1.95,l)/5)*5;
+const MAXLV=6,maxLv=k=>k==='wheels'?3:MAXLV,TRUCK=25000,PRICE={board:1000,pads:1000,style:2500},WPRICE=[0,10000,25000,50000],upCost=(k,l)=>k==='wheels'?WPRICE[l+1]:Math.round(PRICE[k]*Math.pow(1.5,l)); // l = the level you have now; each level costs 1.5x the last
 /* ====== THE PARK (world units = picture pixels at 2048 x 3072; the picture itself is 4096 x 6144) ====== */
 const WW=2048,WH=3072,F=WW/832,f=v=>v*F; // numbers below marked 'p' are read off the 832-wide picture
 const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
@@ -259,9 +259,10 @@ const SPOTN={pool:'Pool',pipe:'Half pipe',quarter:'Quarter pipe',corner:'Corner 
 /* ====== STATE ====== */
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');
 const bgImg=new Image(),bg=document.createElement('canvas');bg.width=4096;bg.height=6144;bgImg.onload=()=>{const c=bg.getContext('2d');c.drawImage(bgImg,0,0,4096,6144);};
-let save={cash:0,best:0,up:{wheels:0,board:0,pads:0,style:0},truck:false};
+let save={v:3,cash:0,best:0,up:{wheels:0,board:0,pads:0,style:0},truck:false};
 try{const s=JSON.parse(localStorage.getItem('goony1'));if(s&&s.up){save=s;if((s.v||0)<2){save.cash=0;save.best=0;save.up={wheels:0,board:0,pads:0,style:0};save.truck=false;} // one-time reset of everybody's money and upgrades (Dec 18 2026)
-    save.v=2;save.up.wheels=Math.min(3,save.up.wheels||0);}}catch(e){}
+    if((s.v||0)<3){save.up={wheels:0,board:0,pads:0,style:0};save.wheel=null;} // one-time reset of everybody's upgrades, money kept (Dec 21 2026, new prices)
+    save.v=3;save.up.wheels=Math.min(3,save.up.wheels||0);}}catch(e){}
 const DEFLOOK={hs:3,hc:3,sh:0,pa:0,so:0};save.look=Object.assign({},DEFLOOK,save.look||{});save.own=save.own||{hs:[3],hc:[3],sh:[0],pa:[0],so:[0]};
 const store=()=>{try{localStorage.setItem('goony1',JSON.stringify(save));}catch(e){}};
 let tut=null,frozen=false,pushN=0,jumpN=0,trickN=0,W=0,H=0,S=1,D=1,running=false,T=0,shake=0,slow=0;
@@ -353,7 +354,7 @@ function bank(){if(line.pot<=0)return;const v=line.pot*line.mult;save.cash+=v;co
   say('Banked '+money(v)+'!',P.x,P.y-110,'#ffc233',42,2);if(rec&&v>100)say('New best',P.x,P.y-155,'#ff7ab8',30,2);snd.bank();
   for(let i=0;i<26;i++)parts.push({x:P.x,y:P.y,z:40,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*160,vz:200+Math.random()*260,t:0,l:1.1,c:i%2?'#ffc233':'#7ddf8a',s:5,g:1});
   if(goose){goose.leave=true;}newLine();}
-function ui(){$('cash').textContent=money(save.cash);$('shopBtn').classList.toggle('can',Object.keys(UPS).some(k=>save.up[k]<maxLv(k)&&save.cash>=upCost(save.up[k])));}
+function ui(){$('cash').textContent=money(save.cash);$('shopBtn').classList.toggle('can',Object.keys(UPS).some(k=>save.up[k]<maxLv(k)&&save.cash>=upCost(k,save.up[k])));}
 const say=(s,x,y,c,z,l=1.2)=>texts.push({s,x,y,c,z,l,t:0});
 function puff(x,y,z,n,c='#d9b9a6'){for(let i=0;i<n;i++)parts.push({x,y,z:z+2,vx:(Math.random()-.5)*90,vy:(Math.random()-.5)*50,vz:Math.random()*60,t:0,l:.45,c,s:7,puff:1});}
 /* ====== RIDING ====== */
@@ -774,9 +775,9 @@ function quiet(){if(ac){rollG.gain.value=0;grindG.gain.value=0;}btn.on=false;btn
 function shop(){const b=$('items');b.innerHTML='';const add=(n,d,lv,c,f,own,k2=MAXLV)=>{const e=document.createElement('button');e.className='item';e.disabled=own||save.cash<c;
     e.innerHTML='<span><strong>'+n+'</strong>'+d+(lv==null?'':'<br>'+Array.from({length:k2},(_,i)=>'<i class="bar'+(i<lv?' f':'')+'"></i>').join(''))+'</span><em>'+(own?'Maxed':money(c))+'</em>';e.onclick=()=>{save.cash-=c;f();store();ui();snd.bank();shop();};b.append(e);};
   const h=document.createElement('p');h.className='how';h.textContent='You have '+money(save.cash)+(save.best?'. Best bank: '+money(save.best):'');b.append(h);
-  {const lv=Math.min(3,save.up.wheels||0),on=eqW(),row=document.createElement('div');row.className='wrow';WHEELS.forEach((w,i)=>{const cost=i?upCost(i-1):0,own=i<=lv,e=document.createElement('button');e.className='wbox'+(i===on?' eq':'');e.disabled=i===on||(!own&&(i!==lv+1||save.cash<cost));
+  {const lv=Math.min(3,save.up.wheels||0),on=eqW(),row=document.createElement('div');row.className='wrow';WHEELS.forEach((w,i)=>{const cost=WPRICE[i],own=i<=lv,e=document.createElement('button');e.className='wbox'+(i===on?' eq':'');e.disabled=i===on||(!own&&(i!==lv+1||save.cash<cost));
     e.innerHTML='<i class="sw" style="background:'+w.c+'"></i><b>'+w.n+'</b><small>'+w.a+' &middot; '+w.mph+' mph</small><em>'+(i===on?'On':own?'Put on':money(cost))+'</em>';e.onclick=()=>{if(!own){save.cash-=cost;save.up.wheels=i;}save.wheel=i;store();ui();snd.bank();shop();};row.append(e);});b.append(row);}
-  for(const k in UPS){if(k==='wheels')continue;const l=save.up[k];add(UPS[k].n,UPS[k].d,l,upCost(Math.min(l,maxLv(k)-1)),()=>save.up[k]++,l>=maxLv(k),maxLv(k));}
+  for(const k in UPS){if(k==='wheels')continue;const l=save.up[k];add(UPS[k].n,UPS[k].d,l,upCost(k,Math.min(l,maxLv(k)-1)),()=>save.up[k]++,l>=maxLv(k),maxLv(k));}
 }
 function setPark(i){save.map=i;loadPark(MAPS[i]);size();bgImg.src=PARK.img;spawn();cam.x=P.x;cam.y=P.y;store();}
 function mapsMenu(){const L=$('maplist');L.innerHTML='';MAPS.forEach((m,i)=>{const b=document.createElement('button');b.className='mapc'+(save.map===i?' eq':'');b.innerHTML='<img src="thumb'+(i+1)+'.jpg" alt=""><span>'+m.name+'<small>'+(save.map===i?'Playing here':'Tap to play here')+'</small></span>';b.onclick=()=>{if(save.map!==i)setPark(i);$('maps').classList.remove('on');$('start').classList.add('on');};L.append(b);});}
