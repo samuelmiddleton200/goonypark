@@ -470,7 +470,7 @@ function tryGrind(){
 function grindStep(dt){const q=P.grind;q.d+=q.dir*q.v*dt;P.grindD+=q.v*dt;const k=Math.max(0,Math.min(1,q.d/q.L)),r=q.r;
   P.x=r.a[0]+q.ux*q.L*k;P.y=r.a[1]+q.uy*q.L*k;P.z=r.a[2]+(r.b[2]-r.a[2])*k;P.vx=q.ux*q.dir*q.v;P.vy=q.uy*q.dir*q.v;P.head=Math.atan2(P.vy,P.vx);
   if(Math.random()<.7)parts.push({x:P.x,y:P.y,z:P.z+2,vx:-P.vx*.3+(Math.random()-.5)*120,vy:-P.vy*.3+(Math.random()-.5)*60,vz:60+Math.random()*120,t:0,l:.35,c:'#ffd867',s:3,g:1});
-  if(q.d>q.L&&q.dir>0&&r.next||q.d<0&&q.dir<0&&r.prev){const n=q.dir>0?r.next:r.prev,dx=n.b[0]-n.a[0],dy=n.b[1]-n.a[1];q.r=n;q.L=Math.hypot(dx,dy);q.ux=dx/q.L;q.uy=dy/q.L;q.d=q.dir>0?0:q.L;thud(3000,.06,.4);return;}
+  if(q.d>q.L&&q.dir>0&&r.next||q.d<0&&q.dir<0&&r.prev){const n=q.dir>0?r.next:r.prev,dx=n.b[0]-n.a[0],dy=n.b[1]-n.a[1];q.r=n;q.L=Math.hypot(dx,dy);q.ux=dx/q.L;q.uy=dy/q.L;q.d=q.dir>0?0:q.L;return;} /* no click at the joints: the grind hiss runs unbroken from one end to the other */
   if(q.d<0||q.d>q.L){endGrind();P.vz=110;takeoff(r.spot);}}
 function endGrind(){const q=P.grind;P.grind=null;earn(5,q.r.n,q.r.spot); /* every rail, bar and ledge grind is a flat $5 */P.x+=q.ux*q.dir*6;P.y+=q.uy*q.dir*6;P.lock=.1;}
 /* ====== GOOSE ====== */
