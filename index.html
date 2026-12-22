@@ -447,7 +447,9 @@ function land(h){
   if(cx){P.vz=470+25*save.up.board;takeoff('couch');snd.boing();puff(P.x,P.y,P.z,8,'#f0cf7a');P.squash=.6;return;}
   // keep the speed that points along the slope
   const e=3,df=(p,q)=>Math.abs(p-q)>19?0:(p-q)/(2*e),gx=df(ground(P.x+e,P.y),ground(P.x-e,P.y)),gy=df(ground(P.x,P.y+e),ground(P.x,P.y-e)),n2=1+gx*gx+gy*gy,dn=(-gx*P.vx-gy*P.vy+P.vz)/n2;
-  if(dn<0){P.vx+=gx*dn;P.vy+=gy*dn;}
+  const mega=rampAt(P.x,P.y),hv=Math.hypot(P.vx,P.vy);
+  if(mega&&mega.lane==='x'&&hv>1){const k=Math.min(470,Math.hypot(hv,P.vz))/hv;P.vx*=k;P.vy*=k;} /* landing on the mega ramp: the curve turns the fall into speed, none of it is lost */
+  else if(dn<0){P.vx+=gx*dn;P.vy+=gy*dn;}
   if(P.vert||P.from==='pool'||P.done.some(isFlip))P.lock=.4;
   if(P.done.length){P.vx*=1.1;P.vy*=1.1;}
   P.air=false;P.vz=0;P.charge=0;if(a>.2){snd.land();P.squash=Math.min(1,a);puff(P.x,P.y,P.z,6);shake=Math.max(shake,a*4);}
