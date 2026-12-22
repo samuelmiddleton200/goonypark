@@ -129,7 +129,7 @@ const AIRS=[0,.9,1.2,1.6],AIRN=['','Small','Medium','Huge','Moon'],PICK={};for(c
 const airLevel=sec=>AIRS.filter(a=>sec>=a).length; // 1..4
 const SPN={spin:6.2832,bigspin:6.2832,stale:6.2832,spin2:12.566,airwalk:12.566,nine:15.708},KB={kick:1,varial:1,hard:1,imposs:1,bigspin:1},CH={christ:1,super:1,stale:1},ROLL={kick:6.2832,varial:6.2832,hard:-6.2832,imposs:12.566},YAW={varial:Math.PI,hard:Math.PI,bigspin:6.2832};
 const UPS={wheels:{n:'Wheels',d:'Faster top speed'},board:{n:'Board',d:'Bigger jumps'},pads:{n:'Pads',d:'Get away with sloppier landings'},style:{n:'Style',d:'Tricks pay 25% more'}};
-const MAXLV=6,maxLv=k=>k==='wheels'?3:MAXLV,TRUCK=25000,PRICE={board:1000,pads:1000,style:2500},WPRICE=[0,10000,25000,50000],upCost=(k,l)=>k==='wheels'?WPRICE[l+1]:Math.round(PRICE[k]*Math.pow(1.5,l)); // l = the level you have now; each level costs 1.5x the last
+const MAXLV=6,maxLv=k=>k==='wheels'?3:MAXLV,TRUCK=25000,PRICE={board:[2500,5000,7500,12500,20000,35000],pads:[2500,5000,7500,12500,20000,35000],style:[3500,6500,9500,14500,18500,24500]},WPRICE=[0,10000,25000,50000],upCost=(k,l)=>k==='wheels'?WPRICE[l+1]:PRICE[k][l]; // l = the level you have now
 /* ====== THE PARK (world units = picture pixels at 2048 x 3072; the picture itself is 4096 x 6144) ====== */
 const WW=2048,WH=3072,F=WW/832,f=v=>v*F; // numbers below marked 'p' are read off the 832-wide picture
 const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
